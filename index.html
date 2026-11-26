@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-contrast="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#14090c" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Santander Arena" />
+  <title>Santander Arena — Control Operativo v7</title>
+
+  <!-- Leaflet Satellite Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <!-- Tesseract.js OCR (Patentes y Capturas WA) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+
+  <!-- EXIF Reader (GPS y Fecha desde Fotos) -->
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+
+  <style>
+    :root {
+      --bg-main: #0f090b;
+      --bg-card: #191013;
+      --bg-card-2: #23151a;
+      --bg-input: #120b0e;
+      --text-main: #f8f4f5;
+      --text-muted: #b59ea4;
+      --border-color: #3a2128;
+      --accent: #b8293d;
+      --accent-hover: #d1344a;
+      --accent-soft: rgba(184, 41, 61, 0.18);
+      --accent-border: rgba(184, 41, 61, 0.55);
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --north: #38bdf8;
+      --south: #fb923c;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #f6f1f2;
+      --bg-card: #ffffff;
+      --bg-card-2: #f3e7ea;
+      --bg-input: #faf6f7;
+      --text-main: #1b0d11;
+      --text-muted: #5c434a;
+      --border-color: #dfc6cc;
+      --accent: #a61c30;
+      --accent-hover: #8a1526;
+      --accent-soft: rgba(166, 28, 48, 0.12);
+      --accent-border: rgba(166, 28, 48, 0.45);
+      --shadow: 0 6px 18px rgba(40, 10, 18, 0.12);
+    }
+
+    html[data-contrast="high"][data-theme="dark"] {
+      --bg-main: #000000;
+      --bg-card: #090909;
+      --bg-card-2: #141414;
+      --bg-input: #000000;
+      --text-main: #ffffff;
+      --text-muted: #f3f4f6;
+      --border-color: #ffffff;
+      --accent: #ff2a4b;
+      --accent-soft: rgba(255, 42, 75, 0.25);
+      --accent-border: #ffffff;
+    }
+
+    html[data-contrast="high"][data-theme="light"] {
+      --bg-main: #ffffff;
+      --bg-card: #ffffff;
+      --bg-card-2: #f0f0f0;
+      --bg-input: #ffffff;
+      --text-main: #000000;
+      --text-muted: #111111;
+      --border-color: #000000;
+      --accent: #b3001b;
+      --accent-soft: rgba(179, 0, 27, 0.15);
+      --accent-border: #000000;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      padding-top: 68px;
+      padding-bottom: 84px;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    /* HUD SUPERIOR */
+    .hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand {
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .brand-tag {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      text-transform: uppercase;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-kpis {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .kpi-pill {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 4px 7px;
+      text-align: center;
+      min-width: 54px;
+    }
+
+    .kpi-pill.damage-pill {
+      border-color: rgba(239, 68, 68, 0.55);
+      cursor: pointer;
+    }
+
+    .kpi-label {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      display: block;
+    }
+
+    .kpi-val {
+      font-size: 12px;
+      font-weight: 800;
+      display: block;
+    }
+
+    .hud-actions {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      width: 34px;
+      height: 34px;
+      font-size: 15px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .badge-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      background: var(--ok);
+      color: #000;
+      font-size: 9px;
+      font-weight: 900;
+      border-radius: 999px;
+      padding: 1px 5px;
+    }
+
+    /* CONTENEDORES Y TARJETAS */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 10px;
+    }
+
+    .tab-view {
+      display: none;
+    }
+
+    .tab-view.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* BOTONES Y CONTROLES */
+    .btn {
+      border: 1px solid var(--border-color);
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease, background 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-ok {
+      background: #059669;
+      border-color: #10b981;
+      color: #ffffff;
+    }
+
+    .btn-warn {
+      background: #b45309;
+      border-color: #f59e0b;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: #991b1b;
+      border-color: #ef4444;
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    .btn-block {
+      width: 100%;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="tel"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-main);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    /* CHIPS DE SECTOR */
+    .sector-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 7px;
+      margin: 8px 0;
+    }
+
+    .sector-btn {
+      padding: 10px;
+      border-radius: 11px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .sector-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* MAPAS */
+    .map-box {
+      width: 100%;
+      height: 220px;
+      border-radius: 13px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      position: relative;
+      z-index: 1;
+    }
+
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .legend-chip {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-color);
+    }
+
+    /* CUPOS Y CAJAS */
+    .kpi-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .kpi-box {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 6px;
+      text-align: center;
+    }
+
+    .kpi-box span {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .kpi-box strong {
+      display: block;
+      font-size: 20px;
+      font-weight: 900;
+      margin-top: 2px;
+    }
+
+    .preset-row {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+
+    .preset-btn {
+      padding: 7px 2px;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 9px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card-2);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .caja-card {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-color);
+      border-radius: 13px;
+      padding: 11px;
+      margin-bottom: 9px;
+    }
+
+    .caja-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .caja-controls {
+      display: grid;
+      grid-template-columns: 52px 52px 1fr 78px;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .cat-item {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-color);
+      border-radius: 11px;
+      padding: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* LISTA DE VEHÍCULOS */
+    .veh-item {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-color);
+      border-radius: 13px;
+      padding: 10px;
+      margin-bottom: 8px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .veh-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      object-fit: cover;
+      background: #000;
+      border: 1px solid var(--border-color);
+      flex-shrink: 0;
+    }
+
+    .veh-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .plate-tag {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #000000;
+      border: 2px solid #111111;
+      letter-spacing: 0.08em;
+    }
+
+    /* DOCK INFERIOR */
+    .bottom-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 1000;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border-color);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 6px 8px 10px;
+      gap: 6px;
+    }
+
+    .dock-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      border-radius: 12px;
+      padding: 6px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .dock-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text-main);
+    }
+
+    .dock-btn span.ico {
+      font-size: 17px;
+    }
+
+    /* MODALES / DRAWERS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      z-index: 2000;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      padding: 10px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 640px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 14px;
+    }
+
+    /* SWITCH TEMA Y CONTRASTE */
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 26px;
+      display: inline-block;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #4b3238;
+      border-radius: 34px;
+      transition: 0.2s;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      border-radius: 50%;
+      transition: 0.2s;
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(22px);
+    }
+
+    /* CÁMARA Y BARRIDO */
+    .cam-preview {
+      width: 100%;
+      border-radius: 12px;
+      background: #000;
+      max-height: 240px;
+      object-fit: cover;
+      display: none;
+      margin-bottom: 8px;
+    }
+
+    .sweep-wrap {
+      position: relative;
+      width: 100%;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      background: #000;
+      min-height: 180px;
+    }
+
+    .sweep-pin {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      margin-left: -12px;
+      margin-top: -12px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2px solid #fff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.6);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HUD SUPERIOR -->
+  <header class="hud">
+    <div class="brand">
+      <div class="brand-tag">SANTANDER ARENA</div>
+      <div class="brand-title">Control Operativo</div>
+    </div>
+
+    <div class="hud-kpis">
+      <div class="kpi-pill">
+        <span class="kpi-label">Ingresos</span>
+        <span class="kpi-val" id="hudIngresos">0/1900</span>
+      </div>
+      <div class="kpi-pill">
+        <span class="kpi-label">Quedan</span>
+        <span class="kpi-val" id="hudQuedan">🟢 1900</span>
+      </div>
+      <div class="kpi-pill damage-pill" onclick="filtrarSoloDanos()">
+        <span class="kpi-label">Daños</span>
+        <span class="kpi-val" id="hudDanos" style="color: var(--danger);">0</span>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button class="icon-btn" onclick="openModal('modalManual')" title="Manual Operativo">i</button>
+      <button class="icon-btn" onclick="openModal('modalTactico')" title="Centro Táctico y Visual">
+        ⋮
+        <span class="badge-dot" id="hudTeamBadge">1</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- PESTAÑA 1: REGISTRAR -->
+    <section id="tabRegistrar" class="tab-view active">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📸 Captura y Patente (OCR)</h2>
+          <span id="ocrStatus" style="font-size:11px; color:var(--text-muted);">Listo</span>
+        </div>
+
+        <video id="liveVideo" class="cam-preview" autoplay playsinline></video>
+        <img id="photoPreview" class="cam-preview" alt="Vista previa" />
+        <canvas id="workCanvas" style="display:none;"></canvas>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <button class="btn btn-primary" onclick="toggleCamera()">📷 Cámara en Vivo</button>
+          <label class="btn" style="cursor:pointer;">
+            🖼️ Galería / WA
+            <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleImageFile(event)" />
+          </label>
+        </div>
+        <button id="btnSnap" class="btn btn-ok btn-block" style="display:none; margin-bottom:8px;" onclick="captureFrame()">⚡ Tomar Foto y Leer Patente</button>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-muted);">PATENTE</label>
+            <input type="text" id="inputPatente" placeholder="ABCD12" style="text-transform:uppercase; font-weight:900; letter-spacing:0.08em;" />
+          </div>
+          <div>
+            <label style="font-size:11px; font-weight:700; color:var(--text-muted);">MODELO / COLOR (OPC.)</label>
+            <input type="text" id="inputModelo" placeholder="Ej: SUV Gris" />
+          </div>
+        </div>
+
+        <label style="font-size:11px; font-weight:700; color:var(--text-muted);">SECTOR DE INGRESO</label>
+        <div class="sector-grid" id="sectorSelector">
+          <button type="button" class="sector-btn active" data-sector="Tupper / Norte" onclick="selectSector(this)">🔵 Tupper / Norte</button>
+          <button type="button" class="sector-btn" data-sector="Viel / Sur" onclick="selectSector(this)">🟠 Viel / Sur</button>
+          <button type="button" class="sector-btn" data-sector="VIP" onclick="selectSector(this)">⭐ VIP</button>
+          <button type="button" class="sector-btn" data-sector="PMR" onclick="selectSector(this)">♿ PMR</button>
+        </div>
+
+        <div style="margin:8px 0;">
+          <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; cursor:pointer;">
+            <input type="checkbox" id="chkDano" onchange="toggleDanoBox()" style="width:18px; height:18px;" />
+            ⚠️ Registrar Daño Previo (Acta Forense + Sello de Agua)
+          </label>
+          <div id="danoBox" style="display:none; margin-top:6px;">
+            <input type="text" id="inputDanoDesc" placeholder="Detalle del daño (Ej: Topón parachoques delantero derecho)" />
+          </div>
+        </div>
+
+        <div class="card-header" style="margin-top:8px;">
+          <span style="font-size:11px; font-weight:700; color:var(--text-muted);" id="gpsCoordLabel">📍 Pin Satelital: Toca el mapa o usa GPS</span>
+          <button type="button" class="btn btn-sm" onclick="usarMiGPSRegistro()">📍 Mi GPS</button>
+        </div>
+        <div id="mapRegister" class="map-box"></div>
+
+        <button class="btn btn-primary btn-block" style="margin-top:10px; font-size:14px;" onclick="guardarVehiculo()">
+          ✅ Guardar Ingreso en Operación
+        </button>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 2: BUSCAR + FIRMA DE CALOR -->
+    <section id="tabBuscar" class="tab-view">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🔥 Firma de Calor y Guía Satelital</h2>
+          <button class="btn btn-sm" onclick="centrarMapaBuscar()">📍 Mi Ubicación</button>
+        </div>
+        <div class="legend-bar">
+          <span class="legend-chip" style="color:var(--north);">● Norte / Tupper</span>
+          <span class="legend-chip" style="color:var(--south);">● Sur / Viel</span>
+          <span class="legend-chip" style="color:var(--danger);">● Daño Previo</span>
+        </div>
+        <div id="mapSearch" class="map-box" style="height:240px;"></div>
+        <div id="routeBanner" style="display:none; margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--accent-soft); border:1px solid var(--accent-border); font-size:12px; font-weight:700;"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🔍 Buscar Patente o Sector</h2>
+          <span id="searchCount" style="font-size:11px; font-weight:700; color:var(--text-muted);">0 registros</span>
+        </div>
+
+        <input type="text" id="searchInput" placeholder="Buscar patente (ej: B58) o detalle..." oninput="renderListaVehiculos()" style="margin-bottom:8px;" />
+
+        <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px;">
+          <button class="btn btn-sm filter-chip active" data-filter="ALL" onclick="setFiltroBusqueda(this)">Todos</button>
+          <button class="btn btn-sm filter-chip" data-filter="DANOS" onclick="setFiltroBusqueda(this)">⚠️ Daños</button>
+          <button class="btn btn-sm filter-chip" data-filter="Tupper / Norte" onclick="setFiltroBusqueda(this)">Tupper / Norte</button>
+          <button class="btn btn-sm filter-chip" data-filter="Viel / Sur" onclick="setFiltroBusqueda(this)">Viel / Sur</button>
+          <button class="btn btn-sm filter-chip" data-filter="VIP" onclick="setFiltroBusqueda(this)">VIP / PMR</button>
+        </div>
+
+        <div id="vehiculosList"></div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
+          <button class="btn btn-sm" onclick="exportarTurnoJSON()">📤 Exportar Turno</button>
+          <label class="btn btn-sm" style="cursor:pointer;">
+            📥 Fusionar .JSON
+            <input type="file" accept=".json" style="display:none;" onchange="importarTurnoJSON(event)" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: CUPOS / CAJA -->
+    <section id="tabCupos" class="tab-view">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📊 Cupos y Ventas en Vivo</h2>
+          <button class="btn btn-sm" onclick="resetearContadores()">Reiniciar</button>
+        </div>
+
+        <div class="kpi-grid-3">
+          <div class="kpi-box">
+            <span>Cupo Total</span>
+            <strong id="kpiCupo">1900</strong>
+          </div>
+          <div class="kpi-box">
+            <span>Ingresos</span>
+            <strong id="kpiIngresos" style="color:var(--accent);">0</strong>
+          </div>
+          <div class="kpi-box">
+            <span>Quedan</span>
+            <strong id="kpiQuedan" style="color:var(--ok);">🟢 1900</strong>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <button class="preset-btn" onclick="setCupo(900)">900</button>
+          <button class="preset-btn" onclick="setCupo(1000)">1.000</button>
+          <button class="preset-btn" onclick="setCupo(1450)">1.450</button>
+          <button class="preset-btn" onclick="setCupo(1900)">1.900</button>
+          <button class="preset-btn" onclick="setCupo(2500)">2.500</button>
+          <button class="preset-btn" onclick="setCupo(3000)">3.000</button>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 115px; gap:8px; margin-bottom:12px;">
+          <input type="number" id="inputCupoManual" value="1900" min="1" />
+          <button class="btn btn-primary" onclick="aplicarCupoManual()">Fijar Cupo</button>
+        </div>
+
+        <!-- RESUMEN AUTOS VIEL VS TUPPER -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+          <div class="kpi-box" style="border-color: rgba(251, 146, 60, 0.5);">
+            <span>🟠 Autos Viel (Sur)</span>
+            <strong id="totalAutosViel">0</strong>
+          </div>
+          <div class="kpi-box" style="border-color: rgba(56, 189, 248, 0.5);">
+            <span>🔵 Autos Tupper (Norte)</span>
+            <strong id="totalAutosTupper">0</strong>
+          </div>
+        </div>
+
+        <!-- CAJAS VIEL -->
+        <div class="caja-card">
+          <div class="caja-top">
+            <strong style="font-size:13px; color:var(--south);">💵 Cajas Viel — Cantidad de Ventas</strong>
+            <strong style="font-size:16px;" id="valCajasViel">0</strong>
+          </div>
+          <div class="caja-controls">
+            <button class="btn btn-ok btn-sm" onclick="deltaCaja('viel', 1)">+1</button>
+            <button class="btn btn-danger btn-sm" onclick="deltaCaja('viel', -1)">-1</button>
+            <input type="number" id="manualCajasViel" placeholder="Manual" min="0" />
+            <button class="btn btn-primary btn-sm" onclick="setCajaManual('viel')">Aplicar</button>
+          </div>
+        </div>
+
+        <!-- CAJAS TUPPER -->
+        <div class="caja-card">
+          <div class="caja-top">
+            <strong style="font-size:13px; color:var(--north);">💵 Cajas Tupper — Cantidad de Ventas</strong>
+            <strong style="font-size:16px;" id="valCajasTupper">0</strong>
+          </div>
+          <div class="caja-controls">
+            <button class="btn btn-ok btn-sm" onclick="deltaCaja('tupper', 1)">+1</button>
+            <button class="btn btn-danger btn-sm" onclick="deltaCaja('tupper', -1)">-1</button>
+            <input type="number" id="manualCajasTupper" placeholder="Manual" min="0" />
+            <button class="btn btn-primary btn-sm" onclick="setCajaManual('tupper')">Aplicar</button>
+          </div>
+        </div>
+
+        <!-- DESGLOSE DENTRO DEL MISMO CUPO -->
+        <h3 class="card-title" style="margin-top:12px;">🚍 Desglose Dentro del Mismo Cupo</h3>
+        <div class="cat-grid">
+          <div class="cat-item">
+            <div>
+              <div style="font-size:12px; font-weight:800;">🚌 Buses</div>
+              <div style="font-size:15px; font-weight:900;" id="catBuses">0</div>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-sm" onclick="deltaCat('buses', -1)">-</button>
+              <button class="btn btn-sm btn-ok" onclick="deltaCat('buses', 1)">+</button>
+            </div>
+          </div>
+
+          <div class="cat-item">
+            <div>
+              <div style="font-size:12px; font-weight:800;">🚐 Van</div>
+              <div style="font-size:15px; font-weight:900;" id="catVan">0</div>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-sm" onclick="deltaCat('van', -1)">-</button>
+              <button class="btn btn-sm btn-ok" onclick="deltaCat('van', 1)">+</button>
+            </div>
+          </div>
+
+          <div class="cat-item">
+            <div>
+              <div style="font-size:12px; font-weight:800;">🏍️ Motos</div>
+              <div style="font-size:15px; font-weight:900;" id="catMotos">0</div>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-sm" onclick="deltaCat('motos', -1)">-</button>
+              <button class="btn btn-sm btn-ok" onclick="deltaCat('motos', 1)">+</button>
+            </div>
+          </div>
+
+          <div class="cat-item">
+            <div>
+              <div style="font-size:12px; font-weight:800;">⭐ Preferencial</div>
+              <div style="font-size:15px; font-weight:900;" id="catPref">0</div>
+            </div>
+            <div style="display:flex; gap:4px;">
+              <button class="btn btn-sm" onclick="deltaCat('pref', -1)">-</button>
+              <button class="btn btn-sm btn-ok" onclick="deltaCat('pref', 1)">+</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+          <label class="btn" style="cursor:pointer;">
+            📸 Leer Captura WA
+            <input type="file" accept="image/*" style="display:none;" onchange="leerCapturaWA(event)" />
+          </label>
+          <button class="btn btn-primary" onclick="reportarWhatsApp()">📲 Reportar WA</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 4: BARRIDO NOCTURNO -->
+    <section id="tabBarrido" class="tab-view">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">🌙 Barrido Nocturno (Conteo Visual)</h2>
+          <span id="sweepCounter" style="font-size:13px; font-weight:900; color:var(--accent);">0 marcados</span>
+        </div>
+
+        <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
+          Carga una foto panorámica del sector y toca cada vehículo para marcarlo y conciliar el cierre nocturno.
+        </p>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
+          <label class="btn btn-primary" style="cursor:pointer;">
+            📷 Foto Panorámica
+            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="cargarFotoBarrido(event)" />
+          </label>
+          <button class="btn" onclick="limpiarBarrido()">🧹 Limpiar Puntos</button>
+        </div>
+
+        <div class="sweep-wrap" id="sweepWrap" onclick="marcarPuntoBarrido(event)">
+          <img id="sweepImg" style="width:100%; display:none;" alt="Barrido" />
+          <div id="sweepPlaceholder" style="padding:45px 15px; text-align:center; color:var(--text-muted); font-size:12px;">
+            Sin imagen cargada para barrido visual
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- DOCK DE NAVEGACIÓN INFERIOR -->
+  <nav class="bottom-dock">
+    <button class="dock-btn active" data-tab="tabRegistrar" onclick="switchTab(this)">
+      <span class="ico">📷</span>
+      <span>Registrar</span>
+    </button>
+    <button class="dock-btn" data-tab="tabBuscar" onclick="switchTab(this)">
+      <span class="ico">🧭</span>
+      <span>Buscar</span>
+    </button>
+    <button class="dock-btn" data-tab="tabCupos" onclick="switchTab(this)">
+      <span class="ico">📊</span>
+      <span>Cupos/Caja</span>
+    </button>
+    <button class="dock-btn" data-tab="tabBarrido" onclick="switchTab(this)">
+      <span class="ico">🌙</span>
+      <span>Barrido</span>
+    </button>
+  </nav>
+
+  <!-- MODAL MANUAL OPERATIVO (i) -->
+  <div id="modalManual" class="modal-backdrop" onclick="closeModalOnBg(event, 'modalManual')">
+    <div class="modal-sheet">
+      <div class="card-header">
+        <h3 style="margin:0; font-size:16px;">📘 Guía Rápida — Santander Arena</h3>
+        <button class="btn btn-sm" onclick="closeModal('modalManual')">✕</button>
+      </div>
+      <ul style="font-size:13px; line-height:1.5; padding-left:18px; color:var(--text-main);">
+        <li><strong>Registrar:</strong> Captura foto o sube imagen, detecta patente por OCR, elige sector (Tupper/Norte, Viel/Sur, VIP o PMR) y guarda ubicación satelital.</li>
+        <li><strong>Buscar y Firma de Calor:</strong> Visualiza el mapa térmico de concentración de vehículos en tiempo real y traza distancia en metros hacia cualquier patente.</li>
+        <li><strong>Cupos/Caja:</strong> Controla el cupo total, ventas en Cajas Viel y Cajas Tupper (+1, -1 o ingreso manual) y desglose de Buses, Van, Motos y Preferencial.</li>
+        <li><strong>Centro Táctico (⋮):</strong> Cambia entre Modo Oscuro / Claro y Alto Contraste, asigna personal con radio R# y supervisa Lado Norte (Azul) vs Lado Sur (Naranjo).</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- MODAL CENTRO TÁCTICO Y CONFIGURACIÓN VISUAL (⋮) -->
+  <div id="modalTactico" class="modal-backdrop" onclick="closeModalOnBg(event, 'modalTactico')">
+    <div class="modal-sheet">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; font-size:16px;">Centro Táctico y Visual</h3>
+          <div style="font-size:11px; color:var(--text-muted);">👑 Supervisor (S) · Santander Arena</div>
+        </div>
+        <button class="btn btn-sm" onclick="closeModal('modalTactico')">✕</button>
+      </div>
+
+      <!-- INTERRUPTORES DE TEMA Y ALTO CONTRASTE -->
+      <div class="switch-row">
+        <div>
+          <div style="font-size:13px; font-weight:800;">🌓 Modo Claro / Modo Oscuro</div>
+          <div style="font-size:11px; color:var(--text-muted);" id="labelThemeMode">Activo: Modo Oscuro</div>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="chkLightMode" onchange="toggleLightDark(this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <div style="font-size:13px; font-weight:800;">👁️ Modo Alto Contraste</div>
+          <div style="font-size:11px; color:var(--text-muted);">Máxima legibilidad bajo sol directo o noche</div>
+        </div>
+        <label class="toggle-switch">
+          <input type="checkbox" id="chkHighContrast" onchange="toggleHighContrast(this.checked)" />
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <!-- RADAR SATELITAL NORTE / SUR -->
+      <div class="legend-bar" style="margin-top:8px;">
+        <span class="legend-chip" style="color:var(--north);">🔵 Lado Norte (Tupper)</span>
+        <span class="legend-chip" style="color:var(--south);">🟠 Lado Sur (Viel)</span>
+        <span class="legend-chip" style="color:#facc15;">🟡 Supervisor (S)</span>
+      </div>
+      <div id="mapRadar" class="map-box" style="height:210px; margin-bottom:10px;"></div>
+
+      <!-- GESTIÓN DE PERSONAL Y RADIO -->
+      <h4 class="card-title" style="margin-bottom:6px;">📻 Asignación de Personal y Radio</h4>
+      <div style="display:grid; grid-template-columns:1fr 85px; gap:6px; margin-bottom:6px;">
+        <input type="text" id="staffName" placeholder="Nombre operador" />
+        <input type="text" id="staffRadio" placeholder="R#02" />
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 85px; gap:6px; margin-bottom:8px;">
+        <select id="staffSide">
+          <option value="Lado Norte">🔵 Lado Norte</option>
+          <option value="Lado Sur">🟠 Lado Sur</option>
+          <option value="VIP / PMR">⭐ VIP / PMR</option>
+        </select>
+        <input type="tel" id="staffPhone" placeholder="+569..." />
+        <button class="btn btn-primary btn-sm" onclick="agregarPersonal()">+ Añadir</button>
+      </div>
+
+      <div id="staffList"></div>
+    </div>
+  </div>
+
+  <script>
+    // COORDENADAS BASE SANTANDER ARENA (PARQUE O'HIGGINS)
+    const ARENA_CENTER = [-33.4628, -70.6622];
+
+    // ESTADO PERSISTENTE LOCAL
+    let state = {
+      cupo: 1900,
+      cajasViel: 0,
+      cajasTupper: 0,
+      cats: { buses: 0, van: 0, motos: 0, pref: 0 },
+      vehiculos: [],
+      staff: [
+        { id: 1, name: "Amaro (Supervisor)", side: "Lado Norte", radio: "R#01", phone: "", lat: -33.4619, lng: -70.6626, isSup: true }
+      ],
+      selectedSector: "Tupper / Norte",
+      filterMode: "ALL",
+      regCoords: { lat: -33.4625, lng: -70.6620 },
+      theme: "dark",
+      contrast: "normal"
+    };
+
+    let mapRegister, markerRegister;
+    let mapSearch, layerSearchHeat, layerRoute, userSearchMarker;
+    let mapRadar, layerRadarPins;
+    let mediaStream = null;
+    let currentPhotoData = null;
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem("santander_arena_v7");
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          state = { ...state, ...parsed };
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem("santander_arena_v7", JSON.stringify(state));
+      } catch (e) {}
+      actualizarUI();
+    }
+
+    // TEMA Y ALTO CONTRASTE
+    function applyVisualSettings() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      document.documentElement.setAttribute("data-contrast", state.contrast);
+      document.getElementById("chkLightMode").checked = state.theme === "light";
+      document.getElementById("chkHighContrast").checked = state.contrast === "high";
+      document.getElementById("labelThemeMode").textContent =
+        state.theme === "light" ? "Activo: Modo Claro" : "Activo: Modo Oscuro";
+    }
+
+    function toggleLightDark(isLight) {
+      state.theme = isLight ? "light" : "dark";
+      applyVisualSettings();
+      saveState();
+    }
+
+    function toggleHighContrast(isHigh) {
+      state.contrast = isHigh ? "high" : "normal";
+      applyVisualSettings();
+      saveState();
+    }
+
+    // NAVEGACIÓN POR PESTAÑAS
+    function switchTab(btn) {
+      document.querySelectorAll(".dock-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      const target = btn.getAttribute("data-tab");
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+      document.getElementById(target).classList.add("active");
+
+      setTimeout(() => {
+        if (target === "tabRegistrar" && mapRegister) mapRegister.invalidateSize();
+        if (target === "tabBuscar" && mapSearch) {
+          mapSearch.invalidateSize();
+          renderFirmaCalor();
+        }
+      }, 120);
+    }
+
+    // INICIALIZACIÓN DE MAPAS SATELITALES
+    function addSatelliteTiles(map) {
+      L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        { maxZoom: 19, attribution: "Esri Satélite" }
+      ).addTo(map);
+    }
+
+    function initMaps() {
+      // Mapa Registro
+      mapRegister = L.map("mapRegister", { zoomControl: false }).setView(ARENA_CENTER, 16);
+      addSatelliteTiles(mapRegister);
+      markerRegister = L.marker([state.regCoords.lat, state.regCoords.lng], { draggable: true }).addTo(mapRegister);
+
+      mapRegister.on("click", (e) => {
+        state.regCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
+        markerRegister.setLatLng(e.latlng);
+        document.getElementById("gpsCoordLabel").textContent =
+          `📍 Pin: ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+      });
+
+      markerRegister.on("dragend", () => {
+        const pos = markerRegister.getLatLng();
+        state.regCoords = { lat: pos.lat, lng: pos.lng };
+        document.getElementById("gpsCoordLabel").textContent =
+          `📍 Pin: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
+      });
+
+      // Mapa Buscar + Firma de Calor
+      mapSearch = L.map("mapSearch", { zoomControl: false }).setView(ARENA_CENTER, 16);
+      addSatelliteTiles(mapSearch);
+      layerSearchHeat = L.layerGroup().addTo(mapSearch);
+      layerRoute = L.layerGroup().addTo(mapSearch);
+
+      // Mapa Radar Táctico
+      mapRadar = L.map("mapRadar", { zoomControl: false }).setView(ARENA_CENTER, 15);
+      addSatelliteTiles(mapRadar);
+      dibujarZonasNorteSur(mapRadar);
+      layerRadarPins = L.layerGroup().addTo(mapRadar);
+    }
+
+    function dibujarZonasNorteSur(map) {
+      // Polígono Lado Norte (Tupper) - Azul
+      L.polygon([
+        [-33.4598, -70.6645],
+        [-33.4598, -70.6598],
+        [-33.4626, -70.6598],
+        [-33.4626, -70.6645]
+      ], { color: "#38bdf8", fillColor: "#38bdf8", fillOpacity: 0.16, weight: 2 }).addTo(map);
+
+      // Polígono Lado Sur (Viel) - Naranjo
+      L.polygon([
+        [-33.4627, -70.6645],
+        [-33.4627, -70.6598],
+        [-33.4658, -70.6598],
+        [-33.4658, -70.6645]
+      ], { color: "#fb923c", fillColor: "#fb923c", fillOpacity: 0.16, weight: 2 }).addTo(map);
+    }
+
+    function usarMiGPSRegistro() {
+      if (!navigator.geolocation) return alert("GPS no disponible en este navegador.");
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          state.regCoords = { lat: latitude, lng: longitude };
+          markerRegister.setLatLng([latitude, longitude]);
+          mapRegister.setView([latitude, longitude], 18);
+          document.getElementById("gpsCoordLabel").textContent =
+            `📍 GPS Fijado: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+        },
+        () => alert("No se pudo obtener ubicación GPS. Verifica permisos.")
+      );
+    }
+
+    // CÁMARA Y OCR DE PATENTES
+    async function toggleCamera() {
+      const video = document.getElementById("liveVideo");
+      const btnSnap = document.getElementById("btnSnap");
+      if (mediaStream) {
+        mediaStream.getTracks().forEach(t => t.stop());
+        mediaStream = null;
+        video.style.display = "none";
+        btnSnap.style.display = "none";
+        return;
+      }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false
+        });
+        video.srcObject = mediaStream;
+        video.style.display = "block";
+        btnSnap.style.display = "block";
+      } catch (e) {
+        alert("No se pudo abrir cámara directa. Usa el botón Galería / WA.");
+      }
+    }
+
+    function captureFrame() {
+      const video = document.getElementById("liveVideo");
+      const canvas = document.getElementById("workCanvas");
+      canvas.width = video.videoWidth || 1280;
+      canvas.height = video.videoHeight || 720;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      currentPhotoData = dataUrl;
+      const img = document.getElementById("photoPreview");
+      img.src = dataUrl;
+      img.style.display = "block";
+      toggleCamera();
+      ejecutarOCR(dataUrl);
+    }
+
+    async function handleImageFile(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      // Extraer GPS EXIF si existe
+      try {
+        if (window.exifr) {
+          const gps = await exifr.gps(file);
+          if (gps && gps.latitude && gps.longitude) {
+            state.regCoords = { lat: gps.latitude, lng: gps.longitude };
+            markerRegister.setLatLng([gps.latitude, gps.longitude]);
+            mapRegister.setView([gps.latitude, gps.longitude], 18);
+            document.getElementById("gpsCoordLabel").textContent =
+              `📍 EXIF GPS: ${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}`;
+          }
+        }
+      } catch (e) {}
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        currentPhotoData = e.target.result;
+        const img = document.getElementById("photoPreview");
+        img.src = currentPhotoData;
+        img.style.display = "block";
+        ejecutarOCR(currentPhotoData);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    async function ejecutarOCR(imgSrc) {
+      const status = document.getElementById("ocrStatus");
+      status.textContent = "⏳ Leyendo patente...";
+      try {
+        const res = await Tesseract.recognize(imgSrc, "eng");
+        const clean = res.data.text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        const match = clean.match(/[A-Z]{2,4}[0-9]{2,4}/);
+        if (match) {
+          document.getElementById("inputPatente").value = match[0].slice(0, 6);
+          status.textContent = "✅ Patente detectada";
+        } else {
+          status.textContent = "⚠️ Ingresa patente manual";
+        }
+      } catch (e) {
+        status.textContent = "⚠️ OCR sin lectura";
+      }
+    }
+
+    function selectSector(btn) {
+      document.querySelectorAll(".sector-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.selectedSector = btn.getAttribute("data-sector");
+    }
+
+    function toggleDanoBox() {
+      const checked = document.getElementById("chkDano").checked;
+      document.getElementById("danoBox").style.display = checked ? "block" : "none";
+    }
+
+    function estamparActaForense(base64, patente, sector, desc) {
+      return new Promise((resolve) => {
+        if (!base64) return resolve(null);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.getElementById("workCanvas");
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0);
+
+          const barH = Math.max(54, Math.round(img.height * 0.11));
+          ctx.fillStyle = "rgba(153, 27, 27, 0.88)";
+          ctx.fillRect(0, img.height - barH, img.width, barH);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = `bold ${Math.max(15, Math.round(barH * 0.34))}px sans-serif`;
+          const fecha = new Date().toLocaleString("es-CL");
+          ctx.fillText(`ACTA DAÑO PREVIO · SANTANDER ARENA · ${patente}`, 14, img.height - barH * 0.56);
+          ctx.fillText(`${sector} | ${fecha} | ${desc || "Con observación"}`, 14, img.height - barH * 0.18);
+          resolve(canvas.toDataURL("image/jpeg", 0.85));
+        };
+        img.src = base64;
+      });
+    }
+
+    async function guardarVehiculo() {
+      const patente = (document.getElementById("inputPatente").value || "").trim().toUpperCase();
+      if (!patente) return alert("Ingresa una patente antes de guardar.");
+
+      const modelo = (document.getElementById("inputModelo").value || "").trim();
+      const tieneDano = document.getElementById("chkDano").checked;
+      const danoDesc = (document.getElementById("inputDanoDesc").value || "").trim();
+
+      let fotoFinal = currentPhotoData;
+      if (tieneDano && currentPhotoData) {
+        fotoFinal = await estamparActaForense(currentPhotoData, patente, state.selectedSector, danoDesc);
+      }
+
+      const nuevo = {
+        id: Date.now(),
+        patente,
+        modelo,
+        sector: state.selectedSector,
+        dano: tieneDano,
+        danoDesc,
+        lat: state.regCoords.lat,
+        lng: state.regCoords.lng,
+        hora: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }),
+        photo: fotoFinal
+      };
+
+      state.vehiculos.unshift(nuevo);
+
+      // Limpiar formulario
+      document.getElementById("inputPatente").value = "";
+      document.getElementById("inputModelo").value = "";
+      document.getElementById("chkDano").checked = false;
+      document.getElementById("inputDanoDesc").value = "";
+      document.getElementById("danoBox").style.display = "none";
+      document.getElementById("photoPreview").style.display = "none";
+      currentPhotoData = null;
+
+      saveState();
+      alert(`✅ Vehículo ${patente} registrado en ${nuevo.sector}.`);
+    }
+
+    // CUPOS Y CAJAS
+    function setCupo(val) {
+      state.cupo = Math.max(1, parseInt(val, 10) || 1900);
+      document.getElementById("inputCupoManual").value = state.cupo;
+      saveState();
+    }
+
+    function aplicarCupoManual() {
+      const val = parseInt(document.getElementById("inputCupoManual").value, 10);
+      if (val > 0) setCupo(val);
+    }
+
+    function deltaCaja(lado, delta) {
+      if (lado === "viel") state.cajasViel = Math.max(0, state.cajasViel + delta);
+      if (lado === "tupper") state.cajasTupper = Math.max(0, state.cajasTupper + delta);
+      saveState();
+    }
+
+    function setCajaManual(lado) {
+      if (lado === "viel") {
+        const v = parseInt(document.getElementById("manualCajasViel").value, 10);
+        if (!isNaN(v) && v >= 0) state.cajasViel = v;
+        document.getElementById("manualCajasViel").value = "";
+      } else {
+        const v = parseInt(document.getElementById("manualCajasTupper").value, 10);
+        if (!isNaN(v) && v >= 0) state.cajasTupper = v;
+        document.getElementById("manualCajasTupper").value = "";
+      }
+      saveState();
+    }
+
+    function deltaCat(cat, delta) {
+      state.cats[cat] = Math.max(0, (state.cats[cat] || 0) + delta);
+      saveState();
+    }
+
+    function resetearContadores() {
+      if (!confirm("¿Reiniciar contadores de cajas y categorías del turno?")) return;
+      state.cajasViel = 0;
+      state.cajasTupper = 0;
+      state.cats = { buses: 0, van: 0, motos: 0, pref: 0 };
+      saveState();
+    }
+
+    async function leerCapturaWA(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      try {
+        const res = await Tesseract.recognize(file, "spa");
+        const nums = res.data.text.match(/\d{2,4}/g);
+        if (nums && nums.length) {
+          const mayor = Math.max(...nums.map(Number));
+          if (confirm(`Se detectó el número ${mayor} en la captura. ¿Sumarlo a Cajas Tupper?`)) {
+            state.cajasTupper += mayor;
+            saveState();
+          }
+        } else {
+          alert("No se detectaron cifras claras en la captura.");
+        }
+      } catch (e) {
+        alert("Error leyendo captura.");
+      }
+    }
+
+    function calcularTotales() {
+      const regViel = state.vehiculos.filter(v => v.sector === "Viel / Sur").length;
+      const regTupper = state.vehiculos.filter(v => v.sector === "Tupper / Norte").length;
+      const regPref = state.vehiculos.filter(v => v.sector === "VIP" || v.sector === "PMR").length;
+
+      const autosViel = regViel + state.cajasViel;
+      const autosTupper = regTupper + state.cajasTupper;
+      const prefTotal = regPref + state.cats.pref;
+      const especialesNoPref = state.cats.buses + state.cats.van + state.cats.motos;
+
+      const ingresos = autosViel + autosTupper + prefTotal + especialesNoPref;
+      const quedan = Math.max(0, state.cupo - ingresos);
+      const danos = state.vehiculos.filter(v => v.dano).length;
+
+      const pct = state.cupo > 0 ? (quedan / state.cupo) : 0;
+      let emoji = "🟢";
+      if (pct <= 0.10) emoji = "🔴";
+      else if (pct <= 0.25) emoji = "🟡";
+
+      return { autosViel, autosTupper, prefTotal, ingresos, quedan, danos, emoji };
+    }
+
+    function reportarWhatsApp() {
+      const t = calcularTotales();
+      const msg =
+        `*REPORTE OPERATIVO — SANTANDER ARENA*
+` +
+        `• Cupo Total: ${state.cupo}
+` +
+        `• Ingresos Totales: ${t.ingresos}
+` +
+        `• Quedan: ${t.emoji} ${t.quedan}
+` +
+        `• 🟠 Autos Viel: ${t.autosViel} (Cajas: ${state.cajasViel})
+` +
+        `• 🔵 Autos Tupper: ${t.autosTupper} (Cajas: ${state.cajasTupper})
+` +
+        `• Desglose: 🚌 Buses: ${state.cats.buses} | 🚐 Van: ${state.cats.van} | 🏍️ Motos: ${state.cats.motos} | ⭐ Pref: ${t.prefTotal}
+` +
+        `• ⚠️ Actas Daño Previo: ${t.danos}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    // BÚSQUEDA + FIRMA DE CALOR
+    function setFiltroBusqueda(btn) {
+      document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+      btn.classList.add("active");
+      state.filterMode = btn.getAttribute("data-filter");
+      renderListaVehiculos();
+    }
+
+    function filtrarSoloDanos() {
+      const btnBuscar = document.querySelector('.dock-btn[data-tab="tabBuscar"]');
+      switchTab(btnBuscar);
+      const chipDano = document.querySelector('.filter-chip[data-filter="DANOS"]');
+      setFiltroBusqueda(chipDano);
+    }
+
+    function renderFirmaCalor() {
+      if (!layerSearchHeat) return;
+      layerSearchHeat.clearLayers();
+      state.vehiculos.forEach(v => {
+        const color = v.dano
+          ? "#ef4444"
+          : v.sector.includes("Norte")
+          ? "#38bdf8"
+          : v.sector.includes("Sur")
+          ? "#fb923c"
+          : "#facc15";
+
+        L.circle([v.lat, v.lng], {
+          radius: 18,
+          color,
+          fillColor: color,
+          fillOpacity: 0.35,
+          weight: 2
+        })
+          .bindPopup(`<strong>${v.patente}</strong><br>${v.sector} · ${v.hora}`)
+          .addTo(layerSearchHeat);
+      });
+    }
+
+    function guiarHaciaVehiculo(id) {
+      const v = state.vehiculos.find(x => x.id === id);
+      if (!v || !mapSearch) return;
+      layerRoute.clearLayers();
+
+      L.circleMarker([v.lat, v.lng], {
+        radius: 10,
+        color: "#ffffff",
+        fillColor: "#b8293d",
+        fillOpacity: 1,
+        weight: 3
+      }).addTo(layerRoute);
+
+      mapSearch.setView([v.lat, v.lng], 18);
+      const banner = document.getElementById("routeBanner");
+      banner.style.display = "block";
+      banner.textContent = `🧭 Objetivo: ${v.patente} (${v.sector}) — Ubicado en mapa satelital.`;
+
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition((pos) => {
+          const uLat = pos.coords.latitude;
+          const uLng = pos.coords.longitude;
+          L.polyline([[uLat, uLng], [v.lat, v.lng]], {
+            color: "#38bdf8",
+            weight: 4,
+            dashArray: "8, 8"
+          }).addTo(layerRoute);
+          const dist = Math.round(mapSearch.distance([uLat, uLng], [v.lat, v.lng]));
+          banner.textContent = `🧭 Ruta activa a ${v.patente} (${v.sector}): ${dist} metros desde tu posición.`;
+        });
+      }
+    }
+
+    function centrarMapaBuscar() {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const coords = [pos.coords.latitude, pos.coords.longitude];
+        if (userSearchMarker) mapSearch.removeLayer(userSearchMarker);
+        userSearchMarker = L.circleMarker(coords, {
+          radius: 7,
+          color: "#fff",
+          fillColor: "#10b981",
+          fillOpacity: 1
+        }).addTo(mapSearch);
+        mapSearch.setView(coords, 17);
+      });
+    }
+
+    function renderListaVehiculos() {
+      const q = (document.getElementById("searchInput").value || "").trim().toUpperCase();
+      const filtered = state.vehiculos.filter(v => {
+        if (state.filterMode === "DANOS" && !v.dano) return false;
+        if (state.filterMode === "Tupper / Norte" && v.sector !== "Tupper / Norte") return false;
+        if (state.filterMode === "Viel / Sur" && v.sector !== "Viel / Sur") return false;
+        if (state.filterMode === "VIP" && v.sector !== "VIP" && v.sector !== "PMR") return false;
+        if (q && !v.patente.includes(q) && !(v.modelo || "").toUpperCase().includes(q)) return false;
+        return true;
+      });
+
+      document.getElementById("searchCount").textContent = `${filtered.length} registros`;
+      const container = document.getElementById("vehiculosList");
+      if (!filtered.length) {
+        container.innerHTML = `<div style="text-align:center; padding:16px; color:var(--text-muted); font-size:13px;">Sin registros en esta vista.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(v => `
+        <div class="veh-item">
+          ${v.photo ? `<img src="${v.photo}" class="veh-thumb" />` : `<div class="veh-thumb" style="display:flex;align-items:center;justify-content:center;font-size:20px;">🚘</div>`}
+          <div class="veh-info">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="plate-tag">${v.patente}</span>
+              <span style="font-size:11px; font-weight:700; color:var(--text-muted);">${v.sector} · ${v.hora}</span>
+            </div>
+            <div style="font-size:12px; margin-top:4px; color:var(--text-muted);">${v.modelo || "Sin modelo"}</div>
+            ${v.dano ? `<div style="font-size:11px; font-weight:800; color:var(--danger); margin-top:2px;">⚠️ ${v.danoDesc || "Daño previo registrado"}</div>` : ""}
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="guiarHaciaVehiculo(${v.id})">🧭 Guiar</button>
+        </div>
+      `).join("");
+    }
+
+    // BARRIDO NOCTURNO
+    function cargarFotoBarrido(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = document.getElementById("sweepImg");
+        img.src = e.target.result;
+        img.style.display = "block";
+        document.getElementById("sweepPlaceholder").style.display = "none";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function marcarPuntoBarrido(event) {
+      const img = document.getElementById("sweepImg");
+      if (img.style.display === "none") return;
+      const wrap = document.getElementById("sweepWrap");
+      const rect = wrap.getBoundingClientRect();
+      const xPct = ((event.clientX - rect.left) / rect.width) * 100;
+      const yPct = ((event.clientY - rect.top) / rect.height) * 100;
+      const count = wrap.querySelectorAll(".sweep-pin").length + 1;
+
+      const pin = document.createElement("div");
+      pin.className = "sweep-pin";
+      pin.style.left = `${xPct}%`;
+      pin.style.top = `${yPct}%`;
+      pin.textContent = count;
+      wrap.appendChild(pin);
+      document.getElementById("sweepCounter").textContent = `${count} marcados`;
+    }
+
+    function limpiarBarrido() {
+      const wrap = document.getElementById("sweepWrap");
+      wrap.querySelectorAll(".sweep-pin").forEach(p => p.remove());
+      document.getElementById("sweepCounter").textContent = "0 marcados";
+    }
+
+    // CENTRO TÁCTICO Y RADAR
+    function agregarPersonal() {
+      const name = (document.getElementById("staffName").value || "").trim();
+      if (!name) return;
+      const radio = (document.getElementById("staffRadio").value || "R#02").trim();
+      const side = document.getElementById("staffSide").value;
+      const phone = (document.getElementById("staffPhone").value || "").trim();
+
+      const offsetLat = side === "Lado Norte" ? -33.4614 : -33.4642;
+      const offsetLng = -70.6622 + (Math.random() - 0.5) * 0.002;
+
+      state.staff.push({
+        id: Date.now(),
+        name,
+        side,
+        radio,
+        phone,
+        lat: offsetLat,
+        lng: offsetLng,
+        isSup: false
+      });
+
+      document.getElementById("staffName").value = "";
+      document.getElementById("staffPhone").value = "";
+      saveState();
+      renderRadar();
+    }
+
+    function eliminarPersonal(id) {
+      state.staff = state.staff.filter(s => s.id !== id);
+      saveState();
+      renderRadar();
+    }
+
+    function renderRadar() {
+      if (!layerRadarPins) return;
+      layerRadarPins.clearLayers();
+      state.staff.forEach(s => {
+        const bg = s.isSup ? "#facc15" : s.side === "Lado Norte" ? "#38bdf8" : s.side === "Lado Sur" ? "#fb923c" : "#a855f7";
+        const icon = L.divIcon({
+          className: "",
+          html: `<div style="width:28px;height:28px;border-radius:50%;background:${bg};color:#000;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.6);">${s.isSup ? "S" : s.radio.replace("R#", "")}</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14]
+        });
+        L.marker([s.lat, s.lng], { icon })
+          .bindPopup(`<strong>${s.name}</strong><br>${s.side} · ${s.radio}`)
+          .addTo(layerRadarPins);
+      });
+
+      const list = document.getElementById("staffList");
+      list.innerHTML = state.staff.map(s => `
+        <div class="caja-card" style="padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+          <div>
+            <div style="font-size:13px; font-weight:800;">${s.name} <span style="color:var(--accent);">${s.radio}</span></div>
+            <div style="font-size:11px; color:${s.side === 'Lado Norte' ? 'var(--north)' : 'var(--south)'}; font-weight:700;">${s.side}</div>
+          </div>
+          <div style="display:flex; gap:5px;">
+            ${s.phone ? `<a href="tel:${s.phone}" class="btn btn-ok btn-sm" style="text-decoration:none;">📞</a>` : ""}
+            ${!s.isSup ? `<button class="btn btn-danger btn-sm" onclick="eliminarPersonal(${s.id})">✕</button>` : ""}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // EXPORTAR / FUSIONAR TURNO
+    function exportarTurnoJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `santander_arena_turno_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importarTurnoJSON(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (Array.isArray(data.vehiculos)) {
+            const existingIds = new Set(state.vehiculos.map(v => v.id));
+            data.vehiculos.forEach(v => {
+              if (!existingIds.has(v.id)) state.vehiculos.push(v);
+            });
+            saveState();
+            alert("✅ Registros fusionados correctamente.");
+          }
+        } catch (err) {
+          alert("Archivo JSON inválido.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // MODALES
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+      if (id === "modalTactico" && mapRadar) {
+        setTimeout(() => {
+          mapRadar.invalidateSize();
+          renderRadar();
+        }, 120);
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function closeModalOnBg(e, id) {
+      if (e.target.id === id) closeModal(id);
+    }
+
+    // ACTUALIZACIÓN GLOBAL DE INTERFAZ
+    function actualizarUI() {
+      const t = calcularTotales();
+      document.getElementById("hudIngresos").textContent = `${t.ingresos}/${state.cupo}`;
+      document.getElementById("hudQuedan").textContent = `${t.emoji} ${t.quedan}`;
+      document.getElementById("hudDanos").textContent = t.danos;
+      document.getElementById("hudTeamBadge").textContent = state.staff.length;
+
+      document.getElementById("kpiCupo").textContent = state.cupo;
+      document.getElementById("kpiIngresos").textContent = t.ingresos;
+      document.getElementById("kpiQuedan").textContent = `${t.emoji} ${t.quedan}`;
+
+      document.getElementById("totalAutosViel").textContent = t.autosViel;
+      document.getElementById("totalAutosTupper").textContent = t.autosTupper;
+      document.getElementById("valCajasViel").textContent = state.cajasViel;
+      document.getElementById("valCajasTupper").textContent = state.cajasTupper;
+
+      document.getElementById("catBuses").textContent = state.cats.buses;
+      document.getElementById("catVan").textContent = state.cats.van;
+      document.getElementById("catMotos").textContent = state.cats.motos;
+      document.getElementById("catPref").textContent = t.prefTotal;
+
+      renderListaVehiculos();
+      renderFirmaCalor();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadState();
+      applyVisualSettings();
+      initMaps();
+      actualizarUI();
+    });
+  </script>
+</body>
+</html>
