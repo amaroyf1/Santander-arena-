@@ -8,17 +8,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Santander Arena" />
-  <title>Santander Arena — Control Operativo v7</title>
-
-  <!-- Leaflet Satellite Map -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-
-  <!-- Tesseract.js OCR (Patentes y Capturas WA) -->
-  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
-
-  <!-- EXIF Reader (GPS y Fecha desde Fotos) -->
-  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js"></script>
+  <title>Santander Arena — Control Operativo</title>
 
   <style>
     :root {
@@ -30,15 +20,14 @@
       --text-muted: #b59ea4;
       --border-color: #3a2128;
       --accent: #b8293d;
-      --accent-hover: #d1344a;
-      --accent-soft: rgba(184, 41, 61, 0.18);
-      --accent-border: rgba(184, 41, 61, 0.55);
+      --accent-soft: rgba(184, 41, 61, 0.20);
+      --accent-border: rgba(184, 41, 61, 0.60);
       --ok: #10b981;
       --warn: #f59e0b;
       --danger: #ef4444;
       --north: #38bdf8;
       --south: #fb923c;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
     }
 
     html[data-theme="light"] {
@@ -50,10 +39,9 @@
       --text-muted: #5c434a;
       --border-color: #dfc6cc;
       --accent: #a61c30;
-      --accent-hover: #8a1526;
       --accent-soft: rgba(166, 28, 48, 0.12);
       --accent-border: rgba(166, 28, 48, 0.45);
-      --shadow: 0 6px 18px rgba(40, 10, 18, 0.12);
+      --shadow: 0 6px 16px rgba(40, 10, 18, 0.12);
     }
 
     html[data-contrast="high"][data-theme="dark"] {
@@ -88,41 +76,51 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
       background: var(--bg-main);
       color: var(--text-main);
-      padding-top: 68px;
-      padding-bottom: 84px;
-      transition: background 0.2s ease, color 0.2s ease;
+      overflow-x: hidden;
     }
 
-    /* HUD SUPERIOR */
+    body {
+      padding-top: 66px;
+      padding-bottom: 84px;
+    }
+
+    body.role-acomodador .sup-only {
+      display: none !important;
+    }
+
+    /* HUD SUPERIOR FIJO Y BLINDADO */
     .hud {
       position: fixed;
       top: 0;
       left: 0;
       right: 0;
-      z-index: 1000;
+      height: 58px;
+      z-index: 9000;
       background: var(--bg-card);
       border-bottom: 1px solid var(--border-color);
-      padding: 8px 10px;
+      padding: 6px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      flex-wrap: nowrap;
+      gap: 4px;
       box-shadow: var(--shadow);
     }
 
     .brand {
       min-width: 0;
-      flex: 1 1 auto;
+      flex: 0 1 auto;
     }
 
     .brand-tag {
-      font-size: 10px;
+      font-size: 8px;
       font-weight: 800;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       color: var(--accent);
       text-transform: uppercase;
       white-space: nowrap;
@@ -130,28 +128,68 @@
       text-overflow: ellipsis;
     }
 
-    .brand-title {
-      font-size: 14px;
-      font-weight: 800;
+    .brand-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 1px;
+    }
+
+    .role-pill {
+      font-size: 9px;
+      font-weight: 900;
+      padding: 3px 6px;
+      border-radius: 999px;
+      background: var(--bg-card-2);
+      border: 1px solid var(--accent-border);
+      color: var(--text-main);
+      cursor: pointer;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1;
+    }
+
+    body.role-supervisor .role-pill {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .gps-chip {
+      font-size: 9px;
+      font-weight: 800;
+      padding: 3px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-card-2);
+      color: var(--warn);
+      cursor: pointer;
+      white-space: nowrap;
+      line-height: 1;
+    }
+
+    .gps-chip.gps-ok {
+      color: var(--ok);
+      border-color: rgba(16, 185, 129, 0.55);
+    }
+
+    .gps-chip.gps-err {
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.55);
     }
 
     .hud-kpis {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 3px;
       flex-shrink: 0;
     }
 
     .kpi-pill {
       background: var(--bg-card-2);
       border: 1px solid var(--border-color);
-      border-radius: 10px;
-      padding: 4px 7px;
+      border-radius: 9px;
+      padding: 3px 5px;
       text-align: center;
-      min-width: 54px;
+      min-width: 44px;
     }
 
     .kpi-pill.damage-pill {
@@ -160,23 +198,26 @@
     }
 
     .kpi-label {
-      font-size: 9px;
-      font-weight: 700;
+      font-size: 7px;
+      font-weight: 800;
       color: var(--text-muted);
       text-transform: uppercase;
       display: block;
+      line-height: 1.1;
     }
 
     .kpi-val {
-      font-size: 12px;
-      font-weight: 800;
+      font-size: 10px;
+      font-weight: 900;
       display: block;
+      line-height: 1.2;
+      white-space: nowrap;
     }
 
     .hud-actions {
       display: flex;
       align-items: center;
-      gap: 5px;
+      gap: 3px;
       flex-shrink: 0;
     }
 
@@ -184,16 +225,23 @@
       background: var(--bg-card-2);
       color: var(--text-main);
       border: 1px solid var(--border-color);
-      border-radius: 10px;
-      width: 34px;
-      height: 34px;
-      font-size: 15px;
+      border-radius: 9px;
+      width: 30px;
+      height: 30px;
+      font-size: 13px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
       position: relative;
+      padding: 0;
+    }
+
+    .icon-btn.sos-btn {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.75);
+      color: #ff6b6b;
     }
 
     .badge-dot {
@@ -202,13 +250,14 @@
       right: -4px;
       background: var(--ok);
       color: #000;
-      font-size: 9px;
+      font-size: 8px;
       font-weight: 900;
       border-radius: 999px;
-      padding: 1px 5px;
+      padding: 1px 4px;
+      line-height: 1.1;
     }
 
-    /* CONTENEDORES Y TARJETAS */
+    /* CONTENEDORES */
     .container {
       max-width: 680px;
       margin: 0 auto;
@@ -241,7 +290,7 @@
     }
 
     .card-title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 800;
       letter-spacing: 0.04em;
       text-transform: uppercase;
@@ -249,7 +298,6 @@
       margin: 0;
     }
 
-    /* BOTONES Y CONTROLES */
     .btn {
       border: 1px solid var(--border-color);
       background: var(--bg-card-2);
@@ -263,7 +311,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
-      transition: transform 0.1s ease, background 0.15s ease;
+      text-decoration: none;
     }
 
     .btn:active {
@@ -307,8 +355,8 @@
     input[type="text"],
     input[type="number"],
     input[type="tel"],
-    select,
-    textarea {
+    input[type="time"],
+    select {
       width: 100%;
       background: var(--bg-input);
       color: var(--text-main);
@@ -319,11 +367,10 @@
       outline: none;
     }
 
-    input:focus, select:focus, textarea:focus {
+    input:focus, select:focus {
       border-color: var(--accent);
     }
 
-    /* CHIPS DE SECTOR */
     .sector-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -349,22 +396,66 @@
       color: #ffffff;
     }
 
-    /* MAPAS */
+    /* MAPA AISLADO CON RESPALDO VECTORIAL + SATÉLITE */
     .map-box {
       width: 100%;
-      height: 220px;
+      height: 235px;
       border-radius: 13px;
       overflow: hidden;
       border: 1px solid var(--border-color);
       position: relative;
+      isolation: isolate;
       z-index: 1;
+      background: #14221b;
+    }
+
+    .map-canvas-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: block;
+    }
+
+    .map-leaflet-layer {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 2;
+    }
+
+    .map-zoom-controls {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .map-zoom-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: rgba(15, 9, 11, 0.85);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
     }
 
     .legend-bar {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
-      font-size: 11px;
+      gap: 5px;
+      font-size: 10px;
       font-weight: 700;
       margin-bottom: 8px;
     }
@@ -376,7 +467,6 @@
       border: 1px solid var(--border-color);
     }
 
-    /* CUPOS Y CAJAS */
     .kpi-grid-3 {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -402,7 +492,7 @@
 
     .kpi-box strong {
       display: block;
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 900;
       margin-top: 2px;
     }
@@ -438,11 +528,12 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 8px;
+      gap: 6px;
     }
 
     .caja-controls {
       display: grid;
-      grid-template-columns: 52px 52px 1fr 78px;
+      grid-template-columns: 48px 48px 1fr 74px;
       gap: 6px;
       align-items: center;
     }
@@ -465,7 +556,6 @@
       gap: 4px;
     }
 
-    /* LISTA DE VEHÍCULOS */
     .veh-item {
       background: var(--bg-card-2);
       border: 1px solid var(--border-color);
@@ -475,6 +565,11 @@
       display: flex;
       gap: 10px;
       align-items: center;
+    }
+
+    .veh-item.time-match {
+      border-color: var(--warn);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.45);
     }
 
     .veh-thumb {
@@ -495,9 +590,9 @@
     .plate-tag {
       display: inline-block;
       font-family: monospace;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 900;
-      padding: 2px 8px;
+      padding: 2px 7px;
       border-radius: 6px;
       background: #ffffff;
       color: #000000;
@@ -505,33 +600,45 @@
       letter-spacing: 0.08em;
     }
 
-    /* DOCK INFERIOR */
+    .time-tag {
+      display: inline-block;
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--warn);
+      border: 1px solid rgba(245, 158, 11, 0.5);
+    }
+
+    /* DOCK INFERIOR (5 PESTAÑAS) */
     .bottom-dock {
       position: fixed;
       bottom: 0;
       left: 0;
       right: 0;
-      z-index: 1000;
+      z-index: 9000;
       background: var(--bg-card);
       border-top: 1px solid var(--border-color);
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding: 6px 8px 10px;
-      gap: 6px;
+      grid-template-columns: repeat(5, 1fr);
+      padding: 6px 4px 10px;
+      gap: 3px;
     }
 
     .dock-btn {
       background: transparent;
       border: 1px solid transparent;
       color: var(--text-muted);
-      border-radius: 12px;
-      padding: 6px 4px;
-      font-size: 11px;
+      border-radius: 11px;
+      padding: 5px 2px;
+      font-size: 10px;
       font-weight: 700;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       cursor: pointer;
     }
 
@@ -542,15 +649,15 @@
     }
 
     .dock-btn span.ico {
-      font-size: 17px;
+      font-size: 16px;
     }
 
-    /* MODALES / DRAWERS */
+    /* MODALES */
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      z-index: 2000;
+      background: rgba(0, 0, 0, 0.82);
+      z-index: 10000;
       display: none;
       align-items: flex-end;
       justify-content: center;
@@ -572,7 +679,43 @@
       padding: 14px;
     }
 
-    /* SWITCH TEMA Y CONTRASTE */
+    .pin-display {
+      font-family: monospace;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.35em;
+      background: var(--bg-input);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px;
+      margin: 12px 0;
+      min-height: 50px;
+      text-align: center;
+      color: var(--text-main);
+    }
+
+    .pin-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .pin-key {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 13px 0;
+      font-size: 19px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .pin-key:active {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
     .switch-row {
       display: flex;
       align-items: center;
@@ -589,6 +732,7 @@
       width: 48px;
       height: 26px;
       display: inline-block;
+      flex-shrink: 0;
     }
 
     .toggle-switch input {
@@ -626,7 +770,6 @@
       transform: translateX(22px);
     }
 
-    /* CÁMARA Y BARRIDO */
     .cam-preview {
       width: 100%;
       border-radius: 12px;
@@ -664,37 +807,49 @@
       border: 2px solid #fff;
       box-shadow: 0 2px 6px rgba(0,0,0,0.6);
     }
+
+    .contact-card-aco {
+      background: var(--bg-card-2);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
   </style>
 </head>
-<body>
+<body class="role-acomodador">
 
   <!-- HUD SUPERIOR -->
   <header class="hud">
     <div class="brand">
-      <div class="brand-tag">SANTANDER ARENA</div>
-      <div class="brand-title">Control Operativo</div>
+      <div class="brand-tag">SANTANDER ARENA · ELIPSE</div>
+      <div class="brand-row">
+        <button type="button" class="role-pill" id="hudRoleBtn" data-action="role-trigger">🦺 ACO</button>
+        <button type="button" class="gps-chip" id="hudGpsBtn" data-action="force-gps-refresh" title="Calibrar GPS de alta precisión">🛰️ GPS</button>
+      </div>
     </div>
 
     <div class="hud-kpis">
       <div class="kpi-pill">
-        <span class="kpi-label">Ingresos</span>
-        <span class="kpi-val" id="hudIngresos">0/1900</span>
+        <span class="kpi-label">INGR / FALT</span>
+        <span class="kpi-val" id="hudIngresos">0 / 1900</span>
       </div>
-      <div class="kpi-pill">
-        <span class="kpi-label">Quedan</span>
-        <span class="kpi-val" id="hudQuedan">🟢 1900</span>
-      </div>
-      <div class="kpi-pill damage-pill" onclick="filtrarSoloDanos()">
+      <div class="kpi-pill damage-pill" data-action="filter-danos">
         <span class="kpi-label">Daños</span>
         <span class="kpi-val" id="hudDanos" style="color: var(--danger);">0</span>
       </div>
     </div>
 
     <div class="hud-actions">
-      <button class="icon-btn" onclick="openModal('modalManual')" title="Manual Operativo">i</button>
-      <button class="icon-btn" onclick="openModal('modalTactico')" title="Centro Táctico y Visual">
+      <button type="button" class="icon-btn sos-btn" data-open-modal="modalSOS" title="Emergencia / Llamar a Amaro">🆘</button>
+      <button type="button" class="icon-btn" data-open-modal="modalManual" title="Manual Operativo">i</button>
+      <button type="button" class="icon-btn" data-open-modal="modalTactico" title="Ajustes y Contactos">
         ⋮
-        <span class="badge-dot" id="hudTeamBadge">1</span>
+        <span class="badge-dot" id="hudTeamBadge">2</span>
       </button>
     </div>
   </header>
@@ -714,36 +869,38 @@
         <canvas id="workCanvas" style="display:none;"></canvas>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-          <button class="btn btn-primary" onclick="toggleCamera()">📷 Cámara en Vivo</button>
+          <button type="button" class="btn btn-primary" data-action="toggle-camera">📷 Cámara en Vivo</button>
           <label class="btn" style="cursor:pointer;">
-            🖼️ Galería / WA
-            <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handleImageFile(event)" />
+            🖼️ Foto / Galería
+            <input type="file" id="fileInput" accept="image/*" capture="environment" style="display:none;" />
           </label>
         </div>
-        <button id="btnSnap" class="btn btn-ok btn-block" style="display:none; margin-bottom:8px;" onclick="captureFrame()">⚡ Tomar Foto y Leer Patente</button>
+        <button type="button" id="btnSnap" class="btn btn-ok btn-block" style="display:none; margin-bottom:8px;" data-action="capture-frame">⚡ Tomar Foto y Leer Patente</button>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-          <div>
-            <label style="font-size:11px; font-weight:700; color:var(--text-muted);">PATENTE</label>
+        <div style="margin-bottom:8px;">
+          <label style="font-size:11px; font-weight:700; color:var(--text-muted);">PATENTE (ENTER O BOTÓN GUARDA AL INSTANTE)</label>
+          <div style="display:grid; grid-template-columns:1fr 105px; gap:6px; margin-top:4px;">
             <input type="text" id="inputPatente" placeholder="ABCD12" style="text-transform:uppercase; font-weight:900; letter-spacing:0.08em;" />
-          </div>
-          <div>
-            <label style="font-size:11px; font-weight:700; color:var(--text-muted);">MODELO / COLOR (OPC.)</label>
-            <input type="text" id="inputModelo" placeholder="Ej: SUV Gris" />
+            <button type="button" class="btn btn-ok" data-action="save-vehicle">✅ Guardar</button>
           </div>
         </div>
 
-        <label style="font-size:11px; font-weight:700; color:var(--text-muted);">SECTOR DE INGRESO</label>
+        <div style="margin-bottom:8px;">
+          <label style="font-size:11px; font-weight:700; color:var(--text-muted);">MODELO / COLOR (OPCIONAL)</label>
+          <input type="text" id="inputModelo" placeholder="Ej: SUV Gris" />
+        </div>
+
+        <label style="font-size:11px; font-weight:700; color:var(--text-muted);">SECTOR DE INGRESO (ELIPSE PARQUE O'HIGGINS)</label>
         <div class="sector-grid" id="sectorSelector">
-          <button type="button" class="sector-btn active" data-sector="Tupper / Norte" onclick="selectSector(this)">🔵 Tupper / Norte</button>
-          <button type="button" class="sector-btn" data-sector="Viel / Sur" onclick="selectSector(this)">🟠 Viel / Sur</button>
-          <button type="button" class="sector-btn" data-sector="VIP" onclick="selectSector(this)">⭐ VIP</button>
-          <button type="button" class="sector-btn" data-sector="PMR" onclick="selectSector(this)">♿ PMR</button>
+          <button type="button" class="sector-btn active" data-sector="Tupper / Norte">🔵 Tupper / Norte</button>
+          <button type="button" class="sector-btn" data-sector="Viel / Sur">🟠 Viel / Sur</button>
+          <button type="button" class="sector-btn" data-sector="VIP">⭐ VIP</button>
+          <button type="button" class="sector-btn" data-sector="PMR">♿ PMR</button>
         </div>
 
         <div style="margin:8px 0;">
           <label style="display:flex; align-items:center; gap:8px; font-size:13px; font-weight:700; cursor:pointer;">
-            <input type="checkbox" id="chkDano" onchange="toggleDanoBox()" style="width:18px; height:18px;" />
+            <input type="checkbox" id="chkDano" style="width:18px; height:18px;" />
             ⚠️ Registrar Daño Previo (Acta Forense + Sello de Agua)
           </label>
           <div id="danoBox" style="display:none; margin-top:6px;">
@@ -752,96 +909,128 @@
         </div>
 
         <div class="card-header" style="margin-top:8px;">
-          <span style="font-size:11px; font-weight:700; color:var(--text-muted);" id="gpsCoordLabel">📍 Pin Satelital: Toca el mapa o usa GPS</span>
-          <button type="button" class="btn btn-sm" onclick="usarMiGPSRegistro()">📍 Mi GPS</button>
+          <span style="font-size:11px; font-weight:700; color:var(--text-muted);" id="gpsCoordLabel">📍 Elipse: -33.46280, -70.66080</span>
+          <button type="button" class="btn btn-sm" data-action="gps-register">📍 Precisar GPS</button>
         </div>
-        <div id="mapRegister" class="map-box"></div>
 
-        <button class="btn btn-primary btn-block" style="margin-top:10px; font-size:14px;" onclick="guardarVehiculo()">
+        <div id="mapRegister" class="map-box" data-map-kind="register">
+          <canvas id="canvasRegister" class="map-canvas-layer"></canvas>
+          <div id="leafletRegister" class="map-leaflet-layer"></div>
+          <div class="map-zoom-controls">
+            <button type="button" class="map-zoom-btn" data-map-zoom="register" data-delta="1">+</button>
+            <button type="button" class="map-zoom-btn" data-map-zoom="register" data-delta="-1">−</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-block" style="margin-top:10px; font-size:14px;" data-action="save-vehicle">
           ✅ Guardar Ingreso en Operación
         </button>
       </div>
     </section>
 
-    <!-- PESTAÑA 2: BUSCAR + FIRMA DE CALOR -->
+    <!-- PESTAÑA 2: BUSCAR + HORA DE LLEGADA + FIRMA DE CALOR -->
     <section id="tabBuscar" class="tab-view">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">🔥 Firma de Calor y Guía Satelital</h2>
-          <button class="btn btn-sm" onclick="centrarMapaBuscar()">📍 Mi Ubicación</button>
+          <h2 class="card-title">🔥 Firma de Calor y Guía Satelital · Elipse</h2>
+          <button type="button" class="btn btn-sm" data-action="gps-search">📍 Mi Ubicación</button>
         </div>
         <div class="legend-bar">
           <span class="legend-chip" style="color:var(--north);">● Norte / Tupper</span>
           <span class="legend-chip" style="color:var(--south);">● Sur / Viel</span>
+          <span class="legend-chip" style="color:var(--warn);">● Rango Hora</span>
           <span class="legend-chip" style="color:var(--danger);">● Daño Previo</span>
         </div>
-        <div id="mapSearch" class="map-box" style="height:240px;"></div>
+
+        <div id="mapSearch" class="map-box" style="height:245px;" data-map-kind="search">
+          <canvas id="canvasSearch" class="map-canvas-layer"></canvas>
+          <div id="leafletSearch" class="map-leaflet-layer"></div>
+          <div class="map-zoom-controls">
+            <button type="button" class="map-zoom-btn" data-map-zoom="search" data-delta="1">+</button>
+            <button type="button" class="map-zoom-btn" data-map-zoom="search" data-delta="-1">−</button>
+          </div>
+        </div>
+
         <div id="routeBanner" style="display:none; margin-top:8px; padding:8px 10px; border-radius:10px; background:var(--accent-soft); border:1px solid var(--accent-border); font-size:12px; font-weight:700;"></div>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">🔍 Buscar Patente o Sector</h2>
+          <h2 class="card-title">🔍 Buscar por Patente o Hora de Llegada</h2>
           <span id="searchCount" style="font-size:11px; font-weight:700; color:var(--text-muted);">0 registros</span>
         </div>
 
-        <input type="text" id="searchInput" placeholder="Buscar patente (ej: B58) o detalle..." oninput="renderListaVehiculos()" style="margin-bottom:8px;" />
+        <input type="text" id="searchInput" placeholder="Buscar patente (ej: B58), modelo u hora (ej: 20:15)..." style="margin-bottom:8px;" />
+
+        <div style="display:grid; grid-template-columns:1fr 112px 68px; gap:6px; margin-bottom:8px; align-items:center;">
+          <input type="time" id="searchTimeInput" aria-label="Hora aproximada de llegada" />
+          <select id="searchTimeWindow" aria-label="Margen de minutos">
+            <option value="15">±15 min</option>
+            <option value="30" selected>±30 min</option>
+            <option value="60">±60 min</option>
+          </select>
+          <button type="button" class="btn btn-sm" data-action="clear-time-search">Limpiar</button>
+        </div>
+
+        <div id="timeSearchHint" style="font-size:11px; color:var(--text-muted); margin-bottom:8px;">
+          Si el cliente recuerda la hora de llegada pero no hay patente registrada, ingresa la hora para ubicar autos cercanos y resaltar el sector en ámbar.
+        </div>
 
         <div style="display:flex; gap:6px; overflow-x:auto; padding-bottom:6px; margin-bottom:8px;">
-          <button class="btn btn-sm filter-chip active" data-filter="ALL" onclick="setFiltroBusqueda(this)">Todos</button>
-          <button class="btn btn-sm filter-chip" data-filter="DANOS" onclick="setFiltroBusqueda(this)">⚠️ Daños</button>
-          <button class="btn btn-sm filter-chip" data-filter="Tupper / Norte" onclick="setFiltroBusqueda(this)">Tupper / Norte</button>
-          <button class="btn btn-sm filter-chip" data-filter="Viel / Sur" onclick="setFiltroBusqueda(this)">Viel / Sur</button>
-          <button class="btn btn-sm filter-chip" data-filter="VIP" onclick="setFiltroBusqueda(this)">VIP / PMR</button>
+          <button type="button" class="btn btn-sm filter-chip active" data-filter="ALL">Todos</button>
+          <button type="button" class="btn btn-sm filter-chip" data-filter="DANOS">⚠️ Daños</button>
+          <button type="button" class="btn btn-sm filter-chip" data-filter="Tupper / Norte">Tupper / Norte</button>
+          <button type="button" class="btn btn-sm filter-chip" data-filter="Viel / Sur">Viel / Sur</button>
+          <button type="button" class="btn btn-sm filter-chip" data-filter="VIP">VIP / PMR</button>
         </div>
 
         <div id="vehiculosList"></div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px;">
-          <button class="btn btn-sm" onclick="exportarTurnoJSON()">📤 Exportar Turno</button>
+          <button type="button" class="btn btn-sm" data-action="export-json">📤 Exportar Turno</button>
           <label class="btn btn-sm" style="cursor:pointer;">
             📥 Fusionar .JSON
-            <input type="file" accept=".json" style="display:none;" onchange="importarTurnoJSON(event)" />
+            <input type="file" id="importJsonInput" accept=".json" style="display:none;" />
           </label>
         </div>
       </div>
     </section>
 
-    <!-- PESTAÑA 3: CUPOS / CAJA -->
+    <!-- PESTAÑA 3: INGRESOS / CUPOS / CAJA / FILAS DOBLES -->
     <section id="tabCupos" class="tab-view">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">📊 Cupos y Ventas en Vivo</h2>
-          <button class="btn btn-sm" onclick="resetearContadores()">Reiniciar</button>
+          <h2 class="card-title">📊 Ingresos y Vehículos</h2>
+          <button type="button" class="btn btn-sm sup-only" data-action="reset-counters">Reiniciar</button>
         </div>
 
-        <div class="kpi-grid-3">
-          <div class="kpi-box">
+        <div class="kpi-grid-3" id="supCuposGrid">
+          <div class="kpi-box sup-only">
             <span>Cupo Total</span>
             <strong id="kpiCupo">1900</strong>
           </div>
-          <div class="kpi-box">
-            <span>Ingresos</span>
-            <strong id="kpiIngresos" style="color:var(--accent);">0</strong>
+          <div class="kpi-box" style="grid-column: span 1;">
+            <span>Ingresados / Faltan</span>
+            <strong id="kpiIngresosFaltan" style="color:var(--accent);">0 / 1900</strong>
           </div>
-          <div class="kpi-box">
+          <div class="kpi-box sup-only">
             <span>Quedan</span>
             <strong id="kpiQuedan" style="color:var(--ok);">🟢 1900</strong>
           </div>
         </div>
 
-        <div class="preset-row">
-          <button class="preset-btn" onclick="setCupo(900)">900</button>
-          <button class="preset-btn" onclick="setCupo(1000)">1.000</button>
-          <button class="preset-btn" onclick="setCupo(1450)">1.450</button>
-          <button class="preset-btn" onclick="setCupo(1900)">1.900</button>
-          <button class="preset-btn" onclick="setCupo(2500)">2.500</button>
-          <button class="preset-btn" onclick="setCupo(3000)">3.000</button>
+        <div class="preset-row sup-only">
+          <button type="button" class="preset-btn" data-cupo="900">900</button>
+          <button type="button" class="preset-btn" data-cupo="1000">1.000</button>
+          <button type="button" class="preset-btn" data-cupo="1450">1.450</button>
+          <button type="button" class="preset-btn" data-cupo="1900">1.900</button>
+          <button type="button" class="preset-btn" data-cupo="2500">2.500</button>
+          <button type="button" class="preset-btn" data-cupo="3000">3.000</button>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 115px; gap:8px; margin-bottom:12px;">
+        <div class="sup-only" style="display:grid; grid-template-columns:1fr 115px; gap:8px; margin-bottom:12px;">
           <input type="number" id="inputCupoManual" value="1900" min="1" />
-          <button class="btn btn-primary" onclick="aplicarCupoManual()">Fijar Cupo</button>
+          <button type="button" class="btn btn-primary" data-action="apply-cupo">Fijar Cupo</button>
         </div>
 
         <!-- RESUMEN AUTOS VIEL VS TUPPER -->
@@ -856,31 +1045,87 @@
           </div>
         </div>
 
-        <!-- CAJAS VIEL -->
-        <div class="caja-card">
+        <!-- CAJAS VIEL (SOLO SUPERVISOR) -->
+        <div class="caja-card sup-only">
           <div class="caja-top">
             <strong style="font-size:13px; color:var(--south);">💵 Cajas Viel — Cantidad de Ventas</strong>
             <strong style="font-size:16px;" id="valCajasViel">0</strong>
           </div>
           <div class="caja-controls">
-            <button class="btn btn-ok btn-sm" onclick="deltaCaja('viel', 1)">+1</button>
-            <button class="btn btn-danger btn-sm" onclick="deltaCaja('viel', -1)">-1</button>
+            <button type="button" class="btn btn-ok btn-sm" data-caja="viel" data-delta="1">+1</button>
+            <button type="button" class="btn btn-danger btn-sm" data-caja="viel" data-delta="-1">-1</button>
             <input type="number" id="manualCajasViel" placeholder="Manual" min="0" />
-            <button class="btn btn-primary btn-sm" onclick="setCajaManual('viel')">Aplicar</button>
+            <button type="button" class="btn btn-primary btn-sm" data-caja-manual="viel">Aplicar</button>
           </div>
         </div>
 
-        <!-- CAJAS TUPPER -->
-        <div class="caja-card">
+        <!-- CAJAS TUPPER (SOLO SUPERVISOR) -->
+        <div class="caja-card sup-only">
           <div class="caja-top">
             <strong style="font-size:13px; color:var(--north);">💵 Cajas Tupper — Cantidad de Ventas</strong>
             <strong style="font-size:16px;" id="valCajasTupper">0</strong>
           </div>
           <div class="caja-controls">
-            <button class="btn btn-ok btn-sm" onclick="deltaCaja('tupper', 1)">+1</button>
-            <button class="btn btn-danger btn-sm" onclick="deltaCaja('tupper', -1)">-1</button>
+            <button type="button" class="btn btn-ok btn-sm" data-caja="tupper" data-delta="1">+1</button>
+            <button type="button" class="btn btn-danger btn-sm" data-caja="tupper" data-delta="-1">-1</button>
             <input type="number" id="manualCajasTupper" placeholder="Manual" min="0" />
-            <button class="btn btn-primary btn-sm" onclick="setCajaManual('tupper')">Aplicar</button>
+            <button type="button" class="btn btn-primary btn-sm" data-caja-manual="tupper">Aplicar</button>
+          </div>
+        </div>
+
+        <!-- FILAS DOBLES EDITABLES POR EVENTO (SOLO SUPERVISOR) -->
+        <div class="caja-card sup-only" style="border-color: rgba(250, 204, 21, 0.45);">
+          <div class="caja-top">
+            <strong style="font-size:13px; color:#facc15;">🚗 Filas Dobles por Lado (Editable por Evento)</strong>
+            <span style="font-size:11px; font-weight:800; color:var(--text-muted);" id="doblesRateLabel">~39.1 autos/fila</span>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 82px; gap:6px; margin-bottom:8px; align-items:center;">
+            <span style="font-size:11px; color:var(--text-muted);">Base por evento (por defecto 23 filas dobles):</span>
+            <div style="display:flex; gap:4px;">
+              <input type="number" id="inputDoblesGlobal" value="23" min="1" max="80" style="padding:6px 8px; font-size:13px;" />
+              <button type="button" class="btn btn-warn btn-sm" data-action="apply-dobles-global">OK</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:4px;">
+              <span style="color:var(--north);">🔵 Norte / Tupper (Joana)</span>
+              <span id="doblesNorthSummary">0.0 / 23 filas</span>
+            </div>
+            <div class="caja-controls">
+              <button type="button" class="btn btn-sm" data-dobles-delta="north" data-delta="-1">-1</button>
+              <button type="button" class="btn btn-ok btn-sm" data-dobles-delta="north" data-delta="1">+1</button>
+              <input type="number" id="inputDoblesNorth" placeholder="Filas N." min="1" max="80" />
+              <button type="button" class="btn btn-primary btn-sm" data-action="apply-dobles-north">Fijar</button>
+            </div>
+          </div>
+
+          <div style="margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700; margin-bottom:4px;">
+              <span style="color:var(--south);">🟠 Sur / Viel (Amaro)</span>
+              <span id="doblesSouthSummary">0.0 / 23 filas</span>
+            </div>
+            <div class="caja-controls">
+              <button type="button" class="btn btn-sm" data-dobles-delta="south" data-delta="-1">-1</button>
+              <button type="button" class="btn btn-ok btn-sm" data-dobles-delta="south" data-delta="1">+1</button>
+              <input type="number" id="inputDoblesSouth" placeholder="Filas S." min="1" max="80" />
+              <button type="button" class="btn btn-primary btn-sm" data-action="apply-dobles-south">Fijar</button>
+            </div>
+          </div>
+
+          <div style="padding-top:8px; border-top:1px solid var(--border-color);">
+            <div style="font-size:11px; font-weight:700; color:var(--text-muted); margin-bottom:5px;">⏱️ Estimar Fila Doble Según Hora de Llegada</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:6px;">
+              <input type="time" id="doblesEstTime" />
+              <select id="doblesEstSide">
+                <option value="north">🔵 Lado Norte (Tupper)</option>
+                <option value="south">🟠 Lado Sur (Viel)</option>
+              </select>
+            </div>
+            <div id="doblesEstResult" style="font-size:12px; font-weight:700; color:#facc15;">
+              Selecciona una hora para estimar qué fila doble estaba llenándose.
+            </div>
           </div>
         </div>
 
@@ -892,9 +1137,9 @@
               <div style="font-size:12px; font-weight:800;">🚌 Buses</div>
               <div style="font-size:15px; font-weight:900;" id="catBuses">0</div>
             </div>
-            <div style="display:flex; gap:4px;">
-              <button class="btn btn-sm" onclick="deltaCat('buses', -1)">-</button>
-              <button class="btn btn-sm btn-ok" onclick="deltaCat('buses', 1)">+</button>
+            <div class="sup-only" style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-sm" data-cat="buses" data-delta="-1">-</button>
+              <button type="button" class="btn btn-sm btn-ok" data-cat="buses" data-delta="1">+</button>
             </div>
           </div>
 
@@ -903,9 +1148,9 @@
               <div style="font-size:12px; font-weight:800;">🚐 Van</div>
               <div style="font-size:15px; font-weight:900;" id="catVan">0</div>
             </div>
-            <div style="display:flex; gap:4px;">
-              <button class="btn btn-sm" onclick="deltaCat('van', -1)">-</button>
-              <button class="btn btn-sm btn-ok" onclick="deltaCat('van', 1)">+</button>
+            <div class="sup-only" style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-sm" data-cat="van" data-delta="-1">-</button>
+              <button type="button" class="btn btn-sm btn-ok" data-cat="van" data-delta="1">+</button>
             </div>
           </div>
 
@@ -914,9 +1159,9 @@
               <div style="font-size:12px; font-weight:800;">🏍️ Motos</div>
               <div style="font-size:15px; font-weight:900;" id="catMotos">0</div>
             </div>
-            <div style="display:flex; gap:4px;">
-              <button class="btn btn-sm" onclick="deltaCat('motos', -1)">-</button>
-              <button class="btn btn-sm btn-ok" onclick="deltaCat('motos', 1)">+</button>
+            <div class="sup-only" style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-sm" data-cat="motos" data-delta="-1">-</button>
+              <button type="button" class="btn btn-sm btn-ok" data-cat="motos" data-delta="1">+</button>
             </div>
           </div>
 
@@ -925,19 +1170,19 @@
               <div style="font-size:12px; font-weight:800;">⭐ Preferencial</div>
               <div style="font-size:15px; font-weight:900;" id="catPref">0</div>
             </div>
-            <div style="display:flex; gap:4px;">
-              <button class="btn btn-sm" onclick="deltaCat('pref', -1)">-</button>
-              <button class="btn btn-sm btn-ok" onclick="deltaCat('pref', 1)">+</button>
+            <div class="sup-only" style="display:flex; gap:4px;">
+              <button type="button" class="btn btn-sm" data-cat="pref" data-delta="-1">-</button>
+              <button type="button" class="btn btn-sm btn-ok" data-cat="pref" data-delta="1">+</button>
             </div>
           </div>
         </div>
 
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+        <div class="sup-only" style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
           <label class="btn" style="cursor:pointer;">
             📸 Leer Captura WA
-            <input type="file" accept="image/*" style="display:none;" onchange="leerCapturaWA(event)" />
+            <input type="file" id="waCapInput" accept="image/*" style="display:none;" />
           </label>
-          <button class="btn btn-primary" onclick="reportarWhatsApp()">📲 Reportar WA</button>
+          <button type="button" class="btn btn-primary" data-action="report-wa">📲 Reportar WA</button>
         </div>
       </div>
     </section>
@@ -957,12 +1202,12 @@
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
           <label class="btn btn-primary" style="cursor:pointer;">
             📷 Foto Panorámica
-            <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="cargarFotoBarrido(event)" />
+            <input type="file" id="sweepFileInput" accept="image/*" capture="environment" style="display:none;" />
           </label>
-          <button class="btn" onclick="limpiarBarrido()">🧹 Limpiar Puntos</button>
+          <button type="button" class="btn" data-action="clear-sweep">🧹 Limpiar Puntos</button>
         </div>
 
-        <div class="sweep-wrap" id="sweepWrap" onclick="marcarPuntoBarrido(event)">
+        <div class="sweep-wrap" id="sweepWrap">
           <img id="sweepImg" style="width:100%; display:none;" alt="Barrido" />
           <div id="sweepPlaceholder" style="padding:45px 15px; text-align:center; color:var(--text-muted); font-size:12px;">
             Sin imagen cargada para barrido visual
@@ -971,63 +1216,236 @@
       </div>
     </section>
 
+    <!-- PESTAÑA 5: PERSONAL EN TIEMPO REAL + PUNTO ROJO ATAK + FIRMA DE CALOR -->
+    <section id="tabPersonal" class="tab-view">
+
+      <div class="card sup-only">
+        <div class="card-header">
+          <h2 class="card-title">📡 Radar Personal ATAK · Elipse</h2>
+          <div style="display:flex; gap:5px;">
+            <button type="button" class="btn btn-sm" data-action="center-staff-elipse">🎯 Elipse</button>
+            <button type="button" class="btn btn-sm btn-warn" id="btnToggleHeatStaff" data-action="toggle-staff-heat">🔥 Calor: ON</button>
+          </div>
+        </div>
+
+        <div class="legend-bar">
+          <span class="legend-chip" style="color:#ff5252;">● Punto Rojo Vivo</span>
+          <span class="legend-chip" style="color:var(--north);">● Norte / Tupper</span>
+          <span class="legend-chip" style="color:var(--south);">● Sur / Viel</span>
+          <span class="legend-chip" style="color:var(--danger);">🔥 Densidad</span>
+        </div>
+
+        <div id="mapStaffLive" class="map-box" style="height:265px; margin-bottom:10px;" data-map-kind="staff">
+          <canvas id="canvasStaff" class="map-canvas-layer"></canvas>
+          <div id="leafletStaff" class="map-leaflet-layer"></div>
+          <div class="map-zoom-controls">
+            <button type="button" class="map-zoom-btn" data-map-zoom="staff" data-delta="1">+</button>
+            <button type="button" class="map-zoom-btn" data-map-zoom="staff" data-delta="-1">−</button>
+          </div>
+        </div>
+
+        <h4 class="card-title" style="margin-bottom:6px;">✏️ Asignar / Renombrar Personal y Teléfono</h4>
+        <div style="display:grid; grid-template-columns:1fr 82px; gap:6px; margin-bottom:6px;">
+          <input type="text" id="staffName" placeholder="Nombre operador (ej: Carlos)" />
+          <input type="text" id="staffRadio" placeholder="R#03" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 88px; gap:6px; margin-bottom:6px;">
+          <select id="staffSide">
+            <option value="Lado Norte">🔵 Lado Norte</option>
+            <option value="Lado Sur">🟠 Lado Sur</option>
+            <option value="Punto Cero">⭐ Punto Cero / VIP</option>
+          </select>
+          <input type="tel" id="staffPhone" placeholder="+56912345678" />
+          <button type="button" class="btn btn-primary btn-sm" data-action="add-staff">+ Agregar</button>
+        </div>
+      </div>
+
+      <!-- GPS CONTINUO AUTOMÁTICO SIEMPRE ACTIVO -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📍 GPS en Vivo Automático · Elipse</h2>
+          <span id="liveTrackStatus" style="font-size:11px; font-weight:800; color:var(--ok);">🟢 GPS ACTIVO</span>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 88px; gap:6px; margin-bottom:6px;">
+          <input type="text" id="myLiveName" placeholder="Tu nombre en turno" />
+          <input type="text" id="myLiveRadio" placeholder="R#..." />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <select id="myLiveSide">
+            <option value="Lado Norte">🔵 Lado Norte (Tupper)</option>
+            <option value="Lado Sur">🟠 Lado Sur (Viel)</option>
+            <option value="Punto Cero">⭐ Punto Cero / VIP / PMR</option>
+          </select>
+          <button type="button" class="btn btn-ok" data-action="force-gps-refresh">📡 Recalibrar GPS</button>
+        </div>
+      </div>
+
+      <!-- CONTACTOS DIRECTOS SUPERVISORES -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📞 Contacto Directo Supervisores</h2>
+        </div>
+        <div id="supervisorsContactBox"></div>
+      </div>
+
+      <!-- LISTADO DE PERSONAL EN TURNO Y TELÉFONOS -->
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title">📻 Equipo en Turno, Radios y Teléfonos</h2>
+          <span id="staffTotalLabel" style="font-size:11px; font-weight:700; color:var(--text-muted);">2 activos</span>
+        </div>
+        <div id="staffList"></div>
+      </div>
+
+      <!-- CÁMARAS SALA DE CONTROL CCTV (SOLO SUPERVISORES) -->
+      <div class="card sup-only">
+        <div class="card-header">
+          <h2 class="card-title">📹 Cámaras Sala de Control (CCTV)</h2>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <div class="caja-card" style="padding:8px; margin:0; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:var(--north);">CAM 01 · Tupper Norte</div>
+            <div style="font-size:10px; color:var(--ok); margin-top:2px;">● Señal Enlace Activa</div>
+          </div>
+          <div class="caja-card" style="padding:8px; margin:0; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:var(--south);">CAM 02 · Viel Sur</div>
+            <div style="font-size:10px; color:var(--ok); margin-top:2px;">● Señal Enlace Activa</div>
+          </div>
+          <div class="caja-card" style="padding:8px; margin:0; text-align:center;">
+            <div style="font-size:11px; font-weight:800;">CAM 03 · Elipse Central</div>
+            <div style="font-size:10px; color:var(--ok); margin-top:2px;">● Señal Enlace Activa</div>
+          </div>
+          <div class="caja-card" style="padding:8px; margin:0; text-align:center;">
+            <div style="font-size:11px; font-weight:800; color:#facc15;">CAM 04 · Acceso VIP/PMR</div>
+            <div style="font-size:10px; color:var(--ok); margin-top:2px;">● Señal Enlace Activa</div>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
   </main>
 
-  <!-- DOCK DE NAVEGACIÓN INFERIOR -->
+  <!-- DOCK DE NAVEGACIÓN INFERIOR (5 PESTAÑAS) -->
   <nav class="bottom-dock">
-    <button class="dock-btn active" data-tab="tabRegistrar" onclick="switchTab(this)">
+    <button type="button" class="dock-btn active" data-tab="tabRegistrar">
       <span class="ico">📷</span>
       <span>Registrar</span>
     </button>
-    <button class="dock-btn" data-tab="tabBuscar" onclick="switchTab(this)">
+    <button type="button" class="dock-btn" data-tab="tabBuscar">
       <span class="ico">🧭</span>
       <span>Buscar</span>
     </button>
-    <button class="dock-btn" data-tab="tabCupos" onclick="switchTab(this)">
+    <button type="button" class="dock-btn" data-tab="tabCupos">
       <span class="ico">📊</span>
       <span>Cupos/Caja</span>
     </button>
-    <button class="dock-btn" data-tab="tabBarrido" onclick="switchTab(this)">
+    <button type="button" class="dock-btn" data-tab="tabBarrido">
       <span class="ico">🌙</span>
       <span>Barrido</span>
     </button>
+    <button type="button" class="dock-btn" data-tab="tabPersonal">
+      <span class="ico">📡</span>
+      <span>Personal</span>
+    </button>
   </nav>
 
+  <!-- MODAL EMERGENCIA SOS / CONTACTO DIRECTO AMARO -->
+  <div id="modalSOS" class="modal-backdrop">
+    <div class="modal-sheet" style="max-width:420px;">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; font-size:16px; color:#ff6b6b;">🆘 Emergencia · Contacto Directo Amaro</h3>
+          <div style="font-size:11px; color:var(--text-muted);">Llamada directa, WhatsApp o aviso con tu GPS en la Elipse</div>
+        </div>
+        <button type="button" class="btn btn-sm" data-close-modal="modalSOS">✕</button>
+      </div>
+
+      <div id="sosAmaroCard" class="contact-card-aco" style="margin-bottom:10px;"></div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <a id="sosCallLink" href="tel:" class="btn btn-ok">📞 Llamar Ahora</a>
+        <a id="sosWaLink" href="https://wa.me/" target="_blank" class="btn btn-primary">💬 WhatsApp</a>
+      </div>
+
+      <button type="button" class="btn btn-danger btn-block" style="margin-bottom:12px;" data-action="send-sos-gps">
+        🚨 Enviar WhatsApp SOS con Mi GPS Actual
+      </button>
+
+      <div class="sup-only" style="border-top:1px solid var(--border-color); padding-top:10px;">
+        <label style="font-size:11px; font-weight:700; color:var(--text-muted);">TELÉFONO DIRECTO DE AMARO (+569...)</label>
+        <div style="display:grid; grid-template-columns:1fr 90px; gap:6px; margin-top:4px;">
+          <input type="tel" id="sosEditAmaroPhone" placeholder="+56912345678" />
+          <button type="button" class="btn btn-ok btn-sm" data-action="save-amaro-phone">Guardar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL PIN SUPERVISOR -->
+  <div id="modalPinSup" class="modal-backdrop">
+    <div class="modal-sheet" style="max-width:360px;">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; font-size:16px;">👑 Modo Supervisor</h3>
+          <div style="font-size:11px; color:var(--text-muted);">Ingresa clave para desbloquear Radar Personal, Filas Dobles, CCTV y Cajas</div>
+        </div>
+        <button type="button" class="btn btn-sm" data-close-modal="modalPinSup">✕</button>
+      </div>
+      <div class="pin-display" id="pinDisplay">••••</div>
+      <div id="pinError" style="font-size:12px; color:var(--danger); font-weight:700; min-height:18px; text-align:center; margin-bottom:6px;"></div>
+      <div class="pin-pad">
+        <button type="button" class="pin-key" data-pin="1">1</button>
+        <button type="button" class="pin-key" data-pin="2">2</button>
+        <button type="button" class="pin-key" data-pin="3">3</button>
+        <button type="button" class="pin-key" data-pin="4">4</button>
+        <button type="button" class="pin-key" data-pin="5">5</button>
+        <button type="button" class="pin-key" data-pin="6">6</button>
+        <button type="button" class="pin-key" data-pin="7">7</button>
+        <button type="button" class="pin-key" data-pin="8">8</button>
+        <button type="button" class="pin-key" data-pin="9">9</button>
+        <button type="button" class="pin-key" style="font-size:14px;" data-action="pin-clear">Borrar</button>
+        <button type="button" class="pin-key" data-pin="0">0</button>
+        <button type="button" class="pin-key btn-primary" style="font-size:15px;" data-action="pin-submit">Entrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL MANUAL OPERATIVO (i) -->
-  <div id="modalManual" class="modal-backdrop" onclick="closeModalOnBg(event, 'modalManual')">
+  <div id="modalManual" class="modal-backdrop">
     <div class="modal-sheet">
       <div class="card-header">
         <h3 style="margin:0; font-size:16px;">📘 Guía Rápida — Santander Arena</h3>
-        <button class="btn btn-sm" onclick="closeModal('modalManual')">✕</button>
+        <button type="button" class="btn btn-sm" data-close-modal="modalManual">✕</button>
       </div>
       <ul style="font-size:13px; line-height:1.5; padding-left:18px; color:var(--text-main);">
-        <li><strong>Registrar:</strong> Captura foto o sube imagen, detecta patente por OCR, elige sector (Tupper/Norte, Viel/Sur, VIP o PMR) y guarda ubicación satelital.</li>
-        <li><strong>Buscar y Firma de Calor:</strong> Visualiza el mapa térmico de concentración de vehículos en tiempo real y traza distancia en metros hacia cualquier patente.</li>
-        <li><strong>Cupos/Caja:</strong> Controla el cupo total, ventas en Cajas Viel y Cajas Tupper (+1, -1 o ingreso manual) y desglose de Buses, Van, Motos y Preferencial.</li>
-        <li><strong>Centro Táctico (⋮):</strong> Cambia entre Modo Oscuro / Claro y Alto Contraste, asigna personal con radio R# y supervisa Lado Norte (Azul) vs Lado Sur (Naranjo).</li>
+        <li><strong>Registrar:</strong> Guarda patente, sector, daño previo y pin satelital en la Elipse del Parque O'Higgins.</li>
+        <li><strong>Buscar:</strong> Busca por patente o por hora aproximada de llegada (<code>±15m / ±30m / ±60m</code>) resaltando en ámbar en el mapa.</li>
+        <li><strong>Ingresos:</strong> Muestra en tiempo real <code>Ingresados / Faltan</code>. Con PIN <strong>2026</strong> desbloquea cajas y filas dobles editables por evento.</li>
+        <li><strong>Personal:</strong> GPS automático continuo, llamada/WhatsApp a supervisores y radar con punto rojo vivo en modo Supervisor.</li>
       </ul>
     </div>
   </div>
 
-  <!-- MODAL CENTRO TÁCTICO Y CONFIGURACIÓN VISUAL (⋮) -->
-  <div id="modalTactico" class="modal-backdrop" onclick="closeModalOnBg(event, 'modalTactico')">
+  <!-- MODAL AJUSTES Y SUPERVISOR (⋮) -->
+  <div id="modalTactico" class="modal-backdrop">
     <div class="modal-sheet">
       <div class="card-header">
         <div>
-          <h3 style="margin:0; font-size:16px;">Centro Táctico y Visual</h3>
-          <div style="font-size:11px; color:var(--text-muted);">👑 Supervisor (S) · Santander Arena</div>
+          <h3 style="margin:0; font-size:16px;">Ajustes y Acceso Supervisor</h3>
+          <div style="font-size:11px; color:var(--text-muted);" id="modalRoleSubtitle">Modo Estándar (Acomodador)</div>
         </div>
-        <button class="btn btn-sm" onclick="closeModal('modalTactico')">✕</button>
+        <button type="button" class="btn btn-sm" data-close-modal="modalTactico">✕</button>
       </div>
 
-      <!-- INTERRUPTORES DE TEMA Y ALTO CONTRASTE -->
       <div class="switch-row">
         <div>
           <div style="font-size:13px; font-weight:800;">🌓 Modo Claro / Modo Oscuro</div>
           <div style="font-size:11px; color:var(--text-muted);" id="labelThemeMode">Activo: Modo Oscuro</div>
         </div>
         <label class="toggle-switch">
-          <input type="checkbox" id="chkLightMode" onchange="toggleLightDark(this.checked)" />
+          <input type="checkbox" id="chkLightMode" />
           <span class="slider"></span>
         </label>
       </div>
@@ -1035,87 +1453,180 @@
       <div class="switch-row">
         <div>
           <div style="font-size:13px; font-weight:800;">👁️ Modo Alto Contraste</div>
-          <div style="font-size:11px; color:var(--text-muted);">Máxima legibilidad bajo sol directo o noche</div>
+          <div style="font-size:11px; color:var(--text-muted);">Máxima legibilidad en terreno</div>
         </div>
         <label class="toggle-switch">
-          <input type="checkbox" id="chkHighContrast" onchange="toggleHighContrast(this.checked)" />
+          <input type="checkbox" id="chkHighContrast" />
           <span class="slider"></span>
         </label>
       </div>
 
-      <!-- RADAR SATELITAL NORTE / SUR -->
-      <div class="legend-bar" style="margin-top:8px;">
-        <span class="legend-chip" style="color:var(--north);">🔵 Lado Norte (Tupper)</span>
-        <span class="legend-chip" style="color:var(--south);">🟠 Lado Sur (Viel)</span>
-        <span class="legend-chip" style="color:#facc15;">🟡 Supervisor (S)</span>
-      </div>
-      <div id="mapRadar" class="map-box" style="height:210px; margin-bottom:10px;"></div>
+      <button type="button" id="btnToggleSupMode" class="btn btn-primary btn-block" style="margin-bottom:12px;" data-action="role-trigger">
+        👑 Activar Modo Supervisor (PIN)
+      </button>
 
-      <!-- GESTIÓN DE PERSONAL Y RADIO -->
-      <h4 class="card-title" style="margin-bottom:6px;">📻 Asignación de Personal y Radio</h4>
-      <div style="display:grid; grid-template-columns:1fr 85px; gap:6px; margin-bottom:6px;">
-        <input type="text" id="staffName" placeholder="Nombre operador" />
-        <input type="text" id="staffRadio" placeholder="R#02" />
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr 85px; gap:6px; margin-bottom:8px;">
-        <select id="staffSide">
-          <option value="Lado Norte">🔵 Lado Norte</option>
-          <option value="Lado Sur">🟠 Lado Sur</option>
-          <option value="VIP / PMR">⭐ VIP / PMR</option>
-        </select>
-        <input type="tel" id="staffPhone" placeholder="+569..." />
-        <button class="btn btn-primary btn-sm" onclick="agregarPersonal()">+ Añadir</button>
+      <div class="sup-only">
+        <h4 class="card-title" style="margin-bottom:6px;">🔐 PIN Supervisor y Teléfonos Directos</h4>
+        <div style="display:grid; grid-template-columns:1fr 110px; gap:6px; margin-bottom:6px;">
+          <input type="tel" id="cfgPinSup" placeholder="Nuevo PIN Sup (2026)" maxlength="6" />
+          <button type="button" class="btn btn-primary btn-sm" data-action="save-sup-pin">Cambiar PIN</button>
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr 90px; gap:6px; margin-bottom:12px;">
+          <input type="tel" id="cfgPhoneJoana" placeholder="Tel. Joana (+569...)" />
+          <input type="tel" id="cfgPhoneAmaro" placeholder="Tel. Amaro (+569...)" />
+          <button type="button" class="btn btn-ok btn-sm" data-action="save-sup-phones">Guardar</button>
+        </div>
       </div>
 
-      <div id="staffList"></div>
+      <h4 class="card-title" style="margin:6px 0;">📞 Contacto Directo Supervisores</h4>
+      <div id="modalSupervisorsBox"></div>
     </div>
   </div>
 
   <script>
-    // COORDENADAS BASE SANTANDER ARENA (PARQUE O'HIGGINS)
-    const ARENA_CENTER = [-33.4628, -70.6622];
+    // COORDENADAS CENTRALES ELIPSE DEL PARQUE O'HIGGINS / SANTANDER ARENA
+    const ELIPSE_CENTER = [-33.4628, -70.6608];
 
-    // ESTADO PERSISTENTE LOCAL
     let state = {
       cupo: 1900,
+      doblesNorth: 23,
+      doblesSouth: 23,
       cajasViel: 0,
       cajasTupper: 0,
       cats: { buses: 0, van: 0, motos: 0, pref: 0 },
       vehiculos: [],
       staff: [
-        { id: 1, name: "Amaro (Supervisor)", side: "Lado Norte", radio: "R#01", phone: "", lat: -33.4619, lng: -70.6626, isSup: true }
+        { id: 1, name: "Joana (Supervisora)", side: "Lado Norte", radio: "R#01", phone: "", lat: -33.4619, lng: -70.6608, isSup: true, live: true },
+        { id: 2, name: "Amaro (Supervisor)", side: "Lado Sur", radio: "R#02", phone: "", lat: -33.4637, lng: -70.6608, isSup: true, live: true }
       ],
       selectedSector: "Tupper / Norte",
       filterMode: "ALL",
-      regCoords: { lat: -33.4625, lng: -70.6620 },
+      regCoords: { lat: -33.4628, lng: -70.6608 },
+      liveCoords: { lat: -33.4628, lng: -70.6608, acc: null },
       theme: "dark",
-      contrast: "normal"
+      contrast: "normal",
+      showStaffHeat: true,
+      myDeviceId: null
     };
 
-    let mapRegister, markerRegister;
-    let mapSearch, layerSearchHeat, layerRoute, userSearchMarker;
-    let mapRadar, layerRadarPins;
+    let mapZooms = { register: 18, search: 18, staff: 18 };
+    let leafletMaps = { register: null, search: null, staff: null };
+    let leafletLayers = {
+      regPin: null, regAcc: null,
+      searchHeat: null, searchRoute: null, searchUser: null,
+      staffHeat: null, staffPins: null
+    };
+    let leafletLoaded = false;
+
     let mediaStream = null;
     let currentPhotoData = null;
+    let pinBuffer = "";
+    let gpsWatchId = null;
 
     function loadState() {
       try {
-        const saved = localStorage.getItem("santander_arena_v7");
+        const saved = localStorage.getItem("santander_arena_v12");
         if (saved) {
           const parsed = JSON.parse(saved);
-          state = { ...state, ...parsed };
+          state = {
+            ...state,
+            ...parsed,
+            cats: { ...state.cats, ...(parsed.cats || {}) },
+            regCoords: { ...state.regCoords, ...(parsed.regCoords || {}) },
+            liveCoords: { ...state.liveCoords, ...(parsed.liveCoords || {}) }
+          };
         }
       } catch (e) {}
+      if (!state.myDeviceId) {
+        state.myDeviceId = Date.now();
+      }
+      if (!state.doblesNorth || state.doblesNorth < 1) state.doblesNorth = 23;
+      if (!state.doblesSouth || state.doblesSouth < 1) state.doblesSouth = 23;
     }
 
     function saveState() {
       try {
-        localStorage.setItem("santander_arena_v7", JSON.stringify(state));
+        localStorage.setItem("santander_arena_v12", JSON.stringify(state));
       } catch (e) {}
       actualizarUI();
     }
 
-    // TEMA Y ALTO CONTRASTE
+    function isSupervisor() {
+      return localStorage.getItem("sa_sup_unlocked") === "1";
+    }
+
+    function applyRoleUI() {
+      const sup = isSupervisor();
+      document.body.classList.toggle("role-supervisor", sup);
+      document.body.classList.toggle("role-acomodador", !sup);
+
+      const roleBtn = document.getElementById("hudRoleBtn");
+      if (roleBtn) roleBtn.textContent = sup ? "👑 SUP" : "🦺 ACO";
+
+      const sub = document.getElementById("modalRoleSubtitle");
+      if (sub) sub.textContent = sup ? "👑 Modo Supervisor Activo (Acceso Total)" : "🦺 Modo Estándar (Acomodador)";
+
+      const toggleBtn = document.getElementById("btnToggleSupMode");
+      if (toggleBtn) {
+        toggleBtn.textContent = sup ? "🔒 Salir de Modo Supervisor" : "👑 Activar Modo Supervisor (PIN)";
+        toggleBtn.className = sup ? "btn btn-danger btn-block" : "btn btn-primary btn-block";
+      }
+
+      const supCuposGrid = document.getElementById("supCuposGrid");
+      const kpiIngresosFaltan = document.getElementById("kpiIngresosFaltan");
+      if (supCuposGrid && kpiIngresosFaltan) {
+        supCuposGrid.style.gridTemplateColumns = sup ? "repeat(3, 1fr)" : "1fr";
+        kpiIngresosFaltan.parentElement.style.gridColumn = sup ? "auto" : "1 / -1";
+      }
+
+      renderAllMaps();
+      renderPersonalTab();
+    }
+
+    function handleRoleTrigger() {
+      if (isSupervisor()) {
+        localStorage.removeItem("sa_sup_unlocked");
+        applyRoleUI();
+        closeModal("modalTactico");
+      } else {
+        closeModal("modalTactico");
+        pinBuffer = "";
+        document.getElementById("pinDisplay").textContent = "••••";
+        document.getElementById("pinError").textContent = "";
+        openModal("modalPinSup");
+      }
+    }
+
+    function pressPin(digit) {
+      if (pinBuffer.length >= 6) return;
+      pinBuffer += digit;
+      document.getElementById("pinDisplay").textContent = "•".repeat(pinBuffer.length);
+      const validPin = localStorage.getItem("sa_pin_sup") || "2026";
+      if (pinBuffer === validPin) {
+        submitPin();
+      }
+    }
+
+    function clearPin() {
+      pinBuffer = "";
+      document.getElementById("pinDisplay").textContent = "••••";
+      document.getElementById("pinError").textContent = "";
+    }
+
+    function submitPin() {
+      const validPin = localStorage.getItem("sa_pin_sup") || "2026";
+      if (pinBuffer === validPin) {
+        localStorage.setItem("sa_sup_unlocked", "1");
+        pinBuffer = "";
+        closeModal("modalPinSup");
+        applyRoleUI();
+      } else {
+        document.getElementById("pinError").textContent = "Clave de supervisor incorrecta.";
+        pinBuffer = "";
+        document.getElementById("pinDisplay").textContent = "••••";
+      }
+    }
+
     function applyVisualSettings() {
       document.documentElement.setAttribute("data-theme", state.theme);
       document.documentElement.setAttribute("data-contrast", state.contrast);
@@ -1123,112 +1634,312 @@
       document.getElementById("chkHighContrast").checked = state.contrast === "high";
       document.getElementById("labelThemeMode").textContent =
         state.theme === "light" ? "Activo: Modo Claro" : "Activo: Modo Oscuro";
+      renderAllMaps();
     }
 
-    function toggleLightDark(isLight) {
-      state.theme = isLight ? "light" : "dark";
-      applyVisualSettings();
-      saveState();
-    }
-
-    function toggleHighContrast(isHigh) {
-      state.contrast = isHigh ? "high" : "normal";
-      applyVisualSettings();
-      saveState();
-    }
-
-    // NAVEGACIÓN POR PESTAÑAS
-    function switchTab(btn) {
-      document.querySelectorAll(".dock-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      const target = btn.getAttribute("data-tab");
-      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
-      document.getElementById(target).classList.add("active");
+    function switchTab(tabId) {
+      document.querySelectorAll(".dock-btn").forEach(b => {
+        b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
+      });
+      document.querySelectorAll(".tab-view").forEach(v => {
+        v.classList.toggle("active", v.id === tabId);
+      });
 
       setTimeout(() => {
-        if (target === "tabRegistrar" && mapRegister) mapRegister.invalidateSize();
-        if (target === "tabBuscar" && mapSearch) {
-          mapSearch.invalidateSize();
-          renderFirmaCalor();
+        renderAllMaps();
+        if (tabId === "tabPersonal") renderPersonalTab();
+      }, 90);
+    }
+
+    // CONVERSIÓN GEOGRÁFICA LOCAL SOBRE LA ELIPSE DEL PARQUE O'HIGGINS
+    function latLngToPoint(lat, lng, w, h, centerLat, centerLng, zoom) {
+      const scale = Math.pow(2, zoom - 18) * 185000;
+      const x = w / 2 + (lng - centerLng) * scale * Math.cos(centerLat * Math.PI / 180);
+      const y = h / 2 - (lat - centerLat) * scale;
+      return { x, y };
+    }
+
+    function pointToLatLng(x, y, w, h, centerLat, centerLng, zoom) {
+      const scale = Math.pow(2, zoom - 18) * 185000;
+      const lng = centerLng + (x - w / 2) / (scale * Math.cos(centerLat * Math.PI / 180));
+      const lat = centerLat - (y - h / 2) / scale;
+      return { lat, lng };
+    }
+
+    function drawElipseCanvas(kind) {
+      const canvasId = kind === "register" ? "canvasRegister" : kind === "search" ? "canvasSearch" : "canvasStaff";
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = Math.max(240, Math.round(rect.width));
+      const h = Math.max(160, Math.round(rect.height));
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const zoom = mapZooms[kind] || 18;
+      const focusCoords = kind === "register"
+        ? state.regCoords
+        : kind === "search"
+        ? ELIPSE_CENTER
+        : (state.liveCoords.lat ? state.liveCoords : ELIPSE_CENTER);
+
+      // Fondo verde parque + explanada de maicillo de la Elipse
+      ctx.fillStyle = "#1b2e22";
+      ctx.fillRect(0, 0, w, h);
+
+      const cElipse = latLngToPoint(ELIPSE_CENTER[0], ELIPSE_CENTER[1], w, h, focusCoords.lat, focusCoords.lng, zoom);
+      const rx = Math.max(55, 86 * Math.pow(2, zoom - 18));
+      const ry = Math.max(95, 148 * Math.pow(2, zoom - 18));
+
+      // Grilla de filas de estacionamiento en la Elipse
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(cElipse.x, cElipse.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#3c352c";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#e5dec9";
+      ctx.stroke();
+      ctx.clip();
+
+      // Mitad Norte (Tupper) vs Mitad Sur (Viel)
+      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
+      ctx.fillRect(cElipse.x - rx, cElipse.y - ry, rx * 2, ry);
+      ctx.fillStyle = "rgba(251, 146, 60, 0.14)";
+      ctx.fillRect(cElipse.x - rx, cElipse.y, rx * 2, ry);
+
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+      ctx.lineWidth = 1;
+      for (let y = cElipse.y - ry + 12; y < cElipse.y + ry; y += 14) {
+        ctx.beginPath();
+        ctx.moveTo(cElipse.x - rx, y);
+        ctx.lineTo(cElipse.x + rx, y);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "rgba(255,255,255,0.88)";
+      ctx.font = "bold 10px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`NORTE · TUPPER (${state.doblesNorth} dobles)`, cElipse.x, cElipse.y - ry * 0.52);
+      ctx.fillText(`SUR · VIEL (${state.doblesSouth} dobles)`, cElipse.x, cElipse.y + ry * 0.58);
+
+      // Anillo de precisión GPS si está disponible
+      if (state.liveCoords.acc && state.liveCoords.lat) {
+        const uPt = latLngToPoint(state.liveCoords.lat, state.liveCoords.lng, w, h, focusCoords.lat, focusCoords.lng, zoom);
+        const pxPerMeter = (Math.pow(2, zoom - 18) * 185000) / 111320;
+        const rAcc = Math.max(8, Math.min(80, state.liveCoords.acc * pxPerMeter));
+        ctx.beginPath();
+        ctx.arc(uPt.x, uPt.y, rAcc, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(16, 185, 129, 0.18)";
+        ctx.fill();
+        ctx.strokeStyle = "#10b981";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      if (kind === "register") {
+        const pt = latLngToPoint(state.regCoords.lat, state.regCoords.lng, w, h, focusCoords.lat, focusCoords.lng, zoom);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+      }
+
+      if (kind === "search") {
+        const matchedIds = getTimeMatchedIds();
+        state.vehiculos.forEach(v => {
+          const pt = latLngToPoint(v.lat, v.lng, w, h, focusCoords.lat, focusCoords.lng, zoom);
+          const isMatch = matchedIds.has(v.id);
+          const col = v.dano ? "#ef4444" : isMatch ? "#f59e0b" : v.sector.includes("Norte") ? "#38bdf8" : "#fb923c";
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, isMatch ? 11 : 7, 0, Math.PI * 2);
+          ctx.fillStyle = col;
+          ctx.globalAlpha = 0.85;
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.lineWidth = isMatch ? 3 : 1.5;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+        });
+      }
+
+      if (kind === "staff" && isSupervisor()) {
+        state.staff.forEach(s => {
+          const pt = latLngToPoint(s.lat, s.lng, w, h, focusCoords.lat, focusCoords.lng, zoom);
+          if (state.showStaffHeat) {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 26, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
+            ctx.fill();
+          }
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 8, 0, Math.PI * 2);
+          ctx.fillStyle = "#ff2a2a";
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+
+          ctx.fillStyle = "rgba(15, 9, 11, 0.88)";
+          ctx.fillRect(pt.x - 28, pt.y - 24, 56, 13);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "bold 9px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`${s.name.split(" ")[0]} ${s.radio}`, pt.x, pt.y - 14);
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function syncLeafletMaps() {
+      if (!leafletLoaded || !window.L) return;
+
+      const regPt = [state.regCoords.lat, state.regCoords.lng];
+      if (!leafletMaps.register) {
+        leafletMaps.register = L.map("leafletRegister", { zoomControl: false, attributionControl: false }).setView(regPt, mapZooms.register);
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20 }).addTo(leafletMaps.register);
+        leafletLayers.regPin = L.circleMarker(regPt, { radius: 8, color: "#fff", fillColor: "#ef4444", fillOpacity: 1, weight: 2.5 }).addTo(leafletMaps.register);
+        leafletMaps.register.on("click", (e) => {
+          state.regCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
+          document.getElementById("gpsCoordLabel").textContent = `📍 Pin: ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+          renderAllMaps();
+        });
+      } else {
+        leafletMaps.register.setView(regPt, mapZooms.register, { animate: false });
+        if (leafletLayers.regPin) leafletLayers.regPin.setLatLng(regPt);
+        leafletMaps.register.invalidateSize();
+      }
+
+      if (!leafletMaps.search) {
+        leafletMaps.search = L.map("leafletSearch", { zoomControl: false, attributionControl: false }).setView(ELIPSE_CENTER, mapZooms.search);
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20 }).addTo(leafletMaps.search);
+        leafletLayers.searchHeat = L.layerGroup().addTo(leafletMaps.search);
+        leafletLayers.searchRoute = L.layerGroup().addTo(leafletMaps.search);
+      } else {
+        leafletMaps.search.setZoom(mapZooms.search, { animate: false });
+        leafletMaps.search.invalidateSize();
+        if (leafletLayers.searchHeat) {
+          leafletLayers.searchHeat.clearLayers();
+          const matchedIds = getTimeMatchedIds();
+          state.vehiculos.forEach(v => {
+            const isMatch = matchedIds.has(v.id);
+            const col = v.dano ? "#ef4444" : isMatch ? "#f59e0b" : v.sector.includes("Norte") ? "#38bdf8" : "#fb923c";
+            L.circleMarker([v.lat, v.lng], { radius: isMatch ? 10 : 7, color: "#fff", fillColor: col, fillOpacity: 0.9, weight: 2 })
+              .bindPopup(`<strong>${v.patente}</strong> · ${v.hora}`)
+              .addTo(leafletLayers.searchHeat);
+          });
         }
-      }, 120);
+      }
+
+      if (isSupervisor()) {
+        const sCenter = state.liveCoords.lat ? [state.liveCoords.lat, state.liveCoords.lng] : ELIPSE_CENTER;
+        if (!leafletMaps.staff) {
+          leafletMaps.staff = L.map("leafletStaff", { zoomControl: false, attributionControl: false }).setView(sCenter, mapZooms.staff);
+          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20 }).addTo(leafletMaps.staff);
+          leafletLayers.staffHeat = L.layerGroup().addTo(leafletMaps.staff);
+          leafletLayers.staffPins = L.layerGroup().addTo(leafletMaps.staff);
+        } else {
+          leafletMaps.staff.invalidateSize();
+        }
+        if (leafletLayers.staffHeat && leafletLayers.staffPins) {
+          leafletLayers.staffHeat.clearLayers();
+          leafletLayers.staffPins.clearLayers();
+          state.staff.forEach(s => {
+            if (state.showStaffHeat) {
+              L.circle([s.lat, s.lng], { radius: 22, color: "#ef4444", fillColor: "#f97316", fillOpacity: 0.26, weight: 1 }).addTo(leafletLayers.staffHeat);
+            }
+            L.circleMarker([s.lat, s.lng], { radius: 8, color: "#ffffff", fillColor: "#ff2a2a", fillOpacity: 1, weight: 2.5 })
+              .bindPopup(`<strong>${s.name}</strong> (${s.radio})<br>${s.side}${s.phone ? `<br><a href="tel:${s.phone}">📞 ${s.phone}</a>` : ""}`)
+              .addTo(leafletLayers.staffPins);
+          });
+        }
+      }
     }
 
-    // INICIALIZACIÓN DE MAPAS SATELITALES
-    function addSatelliteTiles(map) {
-      L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        { maxZoom: 19, attribution: "Esri Satélite" }
-      ).addTo(map);
+    function renderAllMaps() {
+      drawElipseCanvas("register");
+      drawElipseCanvas("search");
+      drawElipseCanvas("staff");
+      syncLeafletMaps();
     }
 
-    function initMaps() {
-      // Mapa Registro
-      mapRegister = L.map("mapRegister", { zoomControl: false }).setView(ARENA_CENTER, 16);
-      addSatelliteTiles(mapRegister);
-      markerRegister = L.marker([state.regCoords.lat, state.regCoords.lng], { draggable: true }).addTo(mapRegister);
-
-      mapRegister.on("click", (e) => {
-        state.regCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
-        markerRegister.setLatLng(e.latlng);
-        document.getElementById("gpsCoordLabel").textContent =
-          `📍 Pin: ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
-      });
-
-      markerRegister.on("dragend", () => {
-        const pos = markerRegister.getLatLng();
-        state.regCoords = { lat: pos.lat, lng: pos.lng };
-        document.getElementById("gpsCoordLabel").textContent =
-          `📍 Pin: ${pos.lat.toFixed(5)}, ${pos.lng.toFixed(5)}`;
-      });
-
-      // Mapa Buscar + Firma de Calor
-      mapSearch = L.map("mapSearch", { zoomControl: false }).setView(ARENA_CENTER, 16);
-      addSatelliteTiles(mapSearch);
-      layerSearchHeat = L.layerGroup().addTo(mapSearch);
-      layerRoute = L.layerGroup().addTo(mapSearch);
-
-      // Mapa Radar Táctico
-      mapRadar = L.map("mapRadar", { zoomControl: false }).setView(ARENA_CENTER, 15);
-      addSatelliteTiles(mapRadar);
-      dibujarZonasNorteSur(mapRadar);
-      layerRadarPins = L.layerGroup().addTo(mapRadar);
+    // GPS DE ALTA PRECISIÓN CONTINUO EN LA ELIPSE
+    function updateGpsChipUI(mode, text) {
+      const chip = document.getElementById("hudGpsBtn");
+      if (!chip) return;
+      chip.classList.remove("gps-ok", "gps-err");
+      if (mode === "ok") chip.classList.add("gps-ok");
+      if (mode === "err") chip.classList.add("gps-err");
+      chip.textContent = text;
     }
 
-    function dibujarZonasNorteSur(map) {
-      // Polígono Lado Norte (Tupper) - Azul
-      L.polygon([
-        [-33.4598, -70.6645],
-        [-33.4598, -70.6598],
-        [-33.4626, -70.6598],
-        [-33.4626, -70.6645]
-      ], { color: "#38bdf8", fillColor: "#38bdf8", fillOpacity: 0.16, weight: 2 }).addTo(map);
+    function startContinuousGPS(forceCenter = false) {
+      if (!navigator.geolocation) {
+        updateGpsChipUI("err", "⚠️ GPS");
+        return;
+      }
+      if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+      }
+      updateGpsChipUI("", "🛰️ GPS");
 
-      // Polígono Lado Sur (Viel) - Naranjo
-      L.polygon([
-        [-33.4627, -70.6645],
-        [-33.4627, -70.6598],
-        [-33.4658, -70.6598],
-        [-33.4658, -70.6645]
-      ], { color: "#fb923c", fillColor: "#fb923c", fillOpacity: 0.16, weight: 2 }).addTo(map);
-    }
-
-    function usarMiGPSRegistro() {
-      if (!navigator.geolocation) return alert("GPS no disponible en este navegador.");
-      navigator.geolocation.getCurrentPosition(
+      gpsWatchId = navigator.geolocation.watchPosition(
         (pos) => {
-          const { latitude, longitude } = pos.coords;
+          const { latitude, longitude, accuracy } = pos.coords;
+          if (accuracy && accuracy > 120) return;
+
+          state.liveCoords = { lat: latitude, lng: longitude, acc: accuracy ? Math.round(accuracy) : null };
           state.regCoords = { lat: latitude, lng: longitude };
-          markerRegister.setLatLng([latitude, longitude]);
-          mapRegister.setView([latitude, longitude], 18);
+
+          const me = state.staff.find(s => s.id === state.myDeviceId);
+          if (me) {
+            me.lat = latitude;
+            me.lng = longitude;
+            me.live = true;
+          } else {
+            state.staff.push({
+              id: state.myDeviceId,
+              name: (document.getElementById("myLiveName").value || "").trim() || "Operador Elipse",
+              side: document.getElementById("myLiveSide").value || "Lado Norte",
+              radio: (document.getElementById("myLiveRadio").value || "").trim() || "R#--",
+              phone: "",
+              lat: latitude,
+              lng: longitude,
+              isSup: false,
+              live: true
+            });
+          }
+
+          const accLabel = state.liveCoords.acc ? `📡 ±${state.liveCoords.acc}m` : "📡 GPS";
+          updateGpsChipUI("ok", accLabel);
           document.getElementById("gpsCoordLabel").textContent =
-            `📍 GPS Fijado: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+            `📍 Elipse: ${latitude.toFixed(5)}, ${longitude.toFixed(5)}${state.liveCoords.acc ? ` (±${state.liveCoords.acc}m)` : ""}`;
+
+          if (forceCenter && leafletMaps.register) {
+            leafletMaps.register.setView([latitude, longitude], mapZooms.register);
+          }
+          renderAllMaps();
+          renderPersonalTab();
         },
-        () => alert("No se pudo obtener ubicación GPS. Verifica permisos.")
+        () => {
+          updateGpsChipUI("err", "⚠️ GPS");
+        },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
       );
     }
 
-    // CÁMARA Y OCR DE PATENTES
+    // CÁMARA Y PATENTE
     async function toggleCamera() {
       const video = document.getElementById("liveVideo");
       const btnSnap = document.getElementById("btnSnap");
@@ -1240,15 +1951,12 @@
         return;
       }
       try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment" },
-          audio: false
-        });
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
         video.srcObject = mediaStream;
         video.style.display = "block";
         btnSnap.style.display = "block";
       } catch (e) {
-        alert("No se pudo abrir cámara directa. Usa el botón Galería / WA.");
+        document.getElementById("fileInput").click();
       }
     }
 
@@ -1271,17 +1979,12 @@
     async function handleImageFile(event) {
       const file = event.target.files[0];
       if (!file) return;
-
-      // Extraer GPS EXIF si existe
       try {
         if (window.exifr) {
           const gps = await exifr.gps(file);
           if (gps && gps.latitude && gps.longitude) {
             state.regCoords = { lat: gps.latitude, lng: gps.longitude };
-            markerRegister.setLatLng([gps.latitude, gps.longitude]);
-            mapRegister.setView([gps.latitude, gps.longitude], 18);
-            document.getElementById("gpsCoordLabel").textContent =
-              `📍 EXIF GPS: ${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}`;
+            document.getElementById("gpsCoordLabel").textContent = `📍 EXIF GPS: ${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}`;
           }
         }
       } catch (e) {}
@@ -1299,6 +2002,10 @@
 
     async function ejecutarOCR(imgSrc) {
       const status = document.getElementById("ocrStatus");
+      if (!window.Tesseract) {
+        status.textContent = "Listo (ingreso manual)";
+        return;
+      }
       status.textContent = "⏳ Leyendo patente...";
       try {
         const res = await Tesseract.recognize(imgSrc, "eng");
@@ -1315,17 +2022,6 @@
       }
     }
 
-    function selectSector(btn) {
-      document.querySelectorAll(".sector-btn").forEach(b => b.classList.remove("active"));
-      btn.classList.add("active");
-      state.selectedSector = btn.getAttribute("data-sector");
-    }
-
-    function toggleDanoBox() {
-      const checked = document.getElementById("chkDano").checked;
-      document.getElementById("danoBox").style.display = checked ? "block" : "none";
-    }
-
     function estamparActaForense(base64, patente, sector, desc) {
       return new Promise((resolve) => {
         if (!base64) return resolve(null);
@@ -1336,7 +2032,6 @@
           canvas.height = img.height;
           const ctx = canvas.getContext("2d");
           ctx.drawImage(img, 0, 0);
-
           const barH = Math.max(54, Math.round(img.height * 0.11));
           ctx.fillStyle = "rgba(153, 27, 27, 0.88)";
           ctx.fillRect(0, img.height - barH, img.width, barH);
@@ -1364,7 +2059,11 @@
         fotoFinal = await estamparActaForense(currentPhotoData, patente, state.selectedSector, danoDesc);
       }
 
-      const nuevo = {
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+
+      state.vehiculos.unshift({
         id: Date.now(),
         patente,
         modelo,
@@ -1373,13 +2072,10 @@
         danoDesc,
         lat: state.regCoords.lat,
         lng: state.regCoords.lng,
-        hora: new Date().toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }),
+        hora: `${hh}:${mm}`,
         photo: fotoFinal
-      };
+      });
 
-      state.vehiculos.unshift(nuevo);
-
-      // Limpiar formulario
       document.getElementById("inputPatente").value = "";
       document.getElementById("inputModelo").value = "";
       document.getElementById("chkDano").checked = false;
@@ -1389,73 +2085,12 @@
       currentPhotoData = null;
 
       saveState();
-      alert(`✅ Vehículo ${patente} registrado en ${nuevo.sector}.`);
+      const status = document.getElementById("ocrStatus");
+      status.textContent = `✅ ${patente} guardado`;
+      setTimeout(() => { status.textContent = "Listo"; }, 2200);
     }
 
-    // CUPOS Y CAJAS
-    function setCupo(val) {
-      state.cupo = Math.max(1, parseInt(val, 10) || 1900);
-      document.getElementById("inputCupoManual").value = state.cupo;
-      saveState();
-    }
-
-    function aplicarCupoManual() {
-      const val = parseInt(document.getElementById("inputCupoManual").value, 10);
-      if (val > 0) setCupo(val);
-    }
-
-    function deltaCaja(lado, delta) {
-      if (lado === "viel") state.cajasViel = Math.max(0, state.cajasViel + delta);
-      if (lado === "tupper") state.cajasTupper = Math.max(0, state.cajasTupper + delta);
-      saveState();
-    }
-
-    function setCajaManual(lado) {
-      if (lado === "viel") {
-        const v = parseInt(document.getElementById("manualCajasViel").value, 10);
-        if (!isNaN(v) && v >= 0) state.cajasViel = v;
-        document.getElementById("manualCajasViel").value = "";
-      } else {
-        const v = parseInt(document.getElementById("manualCajasTupper").value, 10);
-        if (!isNaN(v) && v >= 0) state.cajasTupper = v;
-        document.getElementById("manualCajasTupper").value = "";
-      }
-      saveState();
-    }
-
-    function deltaCat(cat, delta) {
-      state.cats[cat] = Math.max(0, (state.cats[cat] || 0) + delta);
-      saveState();
-    }
-
-    function resetearContadores() {
-      if (!confirm("¿Reiniciar contadores de cajas y categorías del turno?")) return;
-      state.cajasViel = 0;
-      state.cajasTupper = 0;
-      state.cats = { buses: 0, van: 0, motos: 0, pref: 0 };
-      saveState();
-    }
-
-    async function leerCapturaWA(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      try {
-        const res = await Tesseract.recognize(file, "spa");
-        const nums = res.data.text.match(/\d{2,4}/g);
-        if (nums && nums.length) {
-          const mayor = Math.max(...nums.map(Number));
-          if (confirm(`Se detectó el número ${mayor} en la captura. ¿Sumarlo a Cajas Tupper?`)) {
-            state.cajasTupper += mayor;
-            saveState();
-          }
-        } else {
-          alert("No se detectaron cifras claras en la captura.");
-        }
-      } catch (e) {
-        alert("Error leyendo captura.");
-      }
-    }
-
+    // CÁLCULOS DE INGRESOS, FALTANTES Y FILAS DOBLES
     function calcularTotales() {
       const regViel = state.vehiculos.filter(v => v.sector === "Viel / Sur").length;
       const regTupper = state.vehiculos.filter(v => v.sector === "Tupper / Norte").length;
@@ -1467,27 +2102,73 @@
       const especialesNoPref = state.cats.buses + state.cats.van + state.cats.motos;
 
       const ingresos = autosViel + autosTupper + prefTotal + especialesNoPref;
-      const quedan = Math.max(0, state.cupo - ingresos);
+      const faltan = Math.max(0, state.cupo - ingresos);
       const danos = state.vehiculos.filter(v => v.dano).length;
 
-      const pct = state.cupo > 0 ? (quedan / state.cupo) : 0;
+      const pct = state.cupo > 0 ? (faltan / state.cupo) : 0;
       let emoji = "🟢";
       if (pct <= 0.10) emoji = "🔴";
       else if (pct <= 0.25) emoji = "🟡";
 
-      return { autosViel, autosTupper, prefTotal, ingresos, quedan, danos, emoji };
+      return { autosViel, autosTupper, prefTotal, ingresos, faltan, danos, emoji };
+    }
+
+    function actualizarEstimadorDobles() {
+      const t = calcularTotales();
+      const totalRows = Math.max(1, Number(state.doblesNorth || 23) + Number(state.doblesSouth || 23));
+      const carsPerRow = Math.max(1, state.cupo / totalRows);
+
+      document.getElementById("doblesRateLabel").textContent = `~${carsPerRow.toFixed(1)} autos/fila doble`;
+      document.getElementById("doblesNorthSummary").textContent =
+        `${(t.autosTupper / carsPerRow).toFixed(1)} / ${state.doblesNorth} filas`;
+      document.getElementById("doblesSouthSummary").textContent =
+        `${(t.autosViel / carsPerRow).toFixed(1)} / ${state.doblesSouth} filas`;
+
+      const timeVal = document.getElementById("doblesEstTime").value;
+      const sideVal = document.getElementById("doblesEstSide").value;
+      const resEl = document.getElementById("doblesEstResult");
+
+      if (!timeVal) {
+        resEl.textContent = "Selecciona una hora para estimar qué fila doble estaba llenándose.";
+        return;
+      }
+
+      const maxRows = sideVal === "north" ? state.doblesNorth : state.doblesSouth;
+      const sideCount = sideVal === "north" ? t.autosTupper : t.autosViel;
+      const sideLabel = sideVal === "north" ? "Norte / Tupper" : "Sur / Viel";
+
+      const [hh, mm] = timeVal.split(":").map(Number);
+      const targetMins = hh * 60 + mm;
+
+      const sameSideTimed = state.vehiculos
+        .filter(v => (sideVal === "north" ? v.sector === "Tupper / Norte" : v.sector === "Viel / Sur") && v.hora && v.hora.includes(":"))
+        .map(v => {
+          const [vh, vm] = v.hora.split(":").map(Number);
+          return { diff: Math.abs((vh * 60 + vm) - targetMins) };
+        })
+        .sort((a, b) => a.diff - b.diff);
+
+      let estRow = 1;
+      if (sameSideTimed.length > 0) {
+        const positionRatio = Math.min(1, (sameSideTimed.length - 1) / Math.max(1, state.vehiculos.length));
+        estRow = Math.max(1, Math.min(maxRows, Math.ceil(positionRatio * maxRows)));
+      } else if (sideCount > 0) {
+        estRow = Math.max(1, Math.min(maxRows, Math.ceil(sideCount / carsPerRow)));
+      }
+
+      resEl.textContent = `A las ${timeVal} en ${sideLabel}: estimación aproximada en Fila Doble #${estRow} de ${maxRows}.`;
     }
 
     function reportarWhatsApp() {
       const t = calcularTotales();
       const msg =
-        `*REPORTE OPERATIVO — SANTANDER ARENA*
+        `*REPORTE OPERATIVO — SANTANDER ARENA (ELIPSE)*
 ` +
         `• Cupo Total: ${state.cupo}
 ` +
-        `• Ingresos Totales: ${t.ingresos}
+        `• Ingresados / Faltan: ${t.ingresos} / ${t.faltan}
 ` +
-        `• Quedan: ${t.emoji} ${t.quedan}
+        `• Filas Dobles Evento: Norte ${state.doblesNorth} | Sur ${state.doblesSouth}
 ` +
         `• 🟠 Autos Viel: ${t.autosViel} (Cajas: ${state.cajasViel})
 ` +
@@ -1499,150 +2180,630 @@
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
     }
 
-    // BÚSQUEDA + FIRMA DE CALOR
-    function setFiltroBusqueda(btn) {
-      document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
-      btn.classList.add("active");
-      state.filterMode = btn.getAttribute("data-filter");
-      renderListaVehiculos();
-    }
+    // BÚSQUEDA POR PATENTE Y POR HORA DE LLEGADA
+    function getTimeMatchedIds() {
+      const timeInput = (document.getElementById("searchTimeInput").value || "").trim();
+      const textQuery = (document.getElementById("searchInput").value || "").trim();
+      const winMins = parseInt(document.getElementById("searchTimeWindow").value || "30", 10);
 
-    function filtrarSoloDanos() {
-      const btnBuscar = document.querySelector('.dock-btn[data-tab="tabBuscar"]');
-      switchTab(btnBuscar);
-      const chipDano = document.querySelector('.filter-chip[data-filter="DANOS"]');
-      setFiltroBusqueda(chipDano);
-    }
-
-    function renderFirmaCalor() {
-      if (!layerSearchHeat) return;
-      layerSearchHeat.clearLayers();
-      state.vehiculos.forEach(v => {
-        const color = v.dano
-          ? "#ef4444"
-          : v.sector.includes("Norte")
-          ? "#38bdf8"
-          : v.sector.includes("Sur")
-          ? "#fb923c"
-          : "#facc15";
-
-        L.circle([v.lat, v.lng], {
-          radius: 18,
-          color,
-          fillColor: color,
-          fillOpacity: 0.35,
-          weight: 2
-        })
-          .bindPopup(`<strong>${v.patente}</strong><br>${v.sector} · ${v.hora}`)
-          .addTo(layerSearchHeat);
-      });
-    }
-
-    function guiarHaciaVehiculo(id) {
-      const v = state.vehiculos.find(x => x.id === id);
-      if (!v || !mapSearch) return;
-      layerRoute.clearLayers();
-
-      L.circleMarker([v.lat, v.lng], {
-        radius: 10,
-        color: "#ffffff",
-        fillColor: "#b8293d",
-        fillOpacity: 1,
-        weight: 3
-      }).addTo(layerRoute);
-
-      mapSearch.setView([v.lat, v.lng], 18);
-      const banner = document.getElementById("routeBanner");
-      banner.style.display = "block";
-      banner.textContent = `🧭 Objetivo: ${v.patente} (${v.sector}) — Ubicado en mapa satelital.`;
-
-      if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition((pos) => {
-          const uLat = pos.coords.latitude;
-          const uLng = pos.coords.longitude;
-          L.polyline([[uLat, uLng], [v.lat, v.lng]], {
-            color: "#38bdf8",
-            weight: 4,
-            dashArray: "8, 8"
-          }).addTo(layerRoute);
-          const dist = Math.round(mapSearch.distance([uLat, uLng], [v.lat, v.lng]));
-          banner.textContent = `🧭 Ruta activa a ${v.patente} (${v.sector}): ${dist} metros desde tu posición.`;
-        });
+      let targetTime = timeInput;
+      if (!targetTime && /^\d{1,2}:\d{2}$/.test(textQuery)) {
+        const parts = textQuery.split(":");
+        targetTime = `${parts[0].padStart(2, "0")}:${parts[1]}`;
       }
-    }
 
-    function centrarMapaBuscar() {
-      if (!navigator.geolocation) return;
-      navigator.geolocation.getCurrentPosition((pos) => {
-        const coords = [pos.coords.latitude, pos.coords.longitude];
-        if (userSearchMarker) mapSearch.removeLayer(userSearchMarker);
-        userSearchMarker = L.circleMarker(coords, {
-          radius: 7,
-          color: "#fff",
-          fillColor: "#10b981",
-          fillOpacity: 1
-        }).addTo(mapSearch);
-        mapSearch.setView(coords, 17);
+      if (!targetTime || !/^\d{2}:\d{2}$/.test(targetTime)) return new Set();
+
+      const [th, tm] = targetTime.split(":").map(Number);
+      const targetMinutes = th * 60 + tm;
+      const ids = new Set();
+
+      state.vehiculos.forEach(v => {
+        if (!v.hora || !/^\d{1,2}:\d{2}$/.test(v.hora)) return;
+        const [vh, vm] = v.hora.split(":").map(Number);
+        const diff = Math.abs((vh * 60 + vm) - targetMinutes);
+        if (diff <= winMins) ids.add(v.id);
       });
+      return ids;
     }
 
     function renderListaVehiculos() {
-      const q = (document.getElementById("searchInput").value || "").trim().toUpperCase();
-      const filtered = state.vehiculos.filter(v => {
+      const rawQ = (document.getElementById("searchInput").value || "").trim();
+      const q = rawQ.toUpperCase();
+      const timeInput = (document.getElementById("searchTimeInput").value || "").trim();
+      const winMins = parseInt(document.getElementById("searchTimeWindow").value || "30", 10);
+      const matchedIds = getTimeMatchedIds();
+
+      let targetTime = timeInput;
+      if (!targetTime && /^\d{1,2}:\d{2}$/.test(rawQ)) {
+        const parts = rawQ.split(":");
+        targetTime = `${parts[0].padStart(2, "0")}:${parts[1]}`;
+      }
+
+      const hintEl = document.getElementById("timeSearchHint");
+      if (targetTime) {
+        hintEl.textContent = `⏱️ Mostrando vehículos registrados cerca de las ${targetTime} (±${winMins} min): ${matchedIds.size} coincidencia(s) resaltadas en ámbar.`;
+      } else {
+        hintEl.textContent = "Si el cliente recuerda la hora de llegada pero no hay patente registrada, ingresa la hora para ubicar autos cercanos y resaltar el sector en ámbar.";
+      }
+
+      let filtered = state.vehiculos.filter(v => {
         if (state.filterMode === "DANOS" && !v.dano) return false;
         if (state.filterMode === "Tupper / Norte" && v.sector !== "Tupper / Norte") return false;
         if (state.filterMode === "Viel / Sur" && v.sector !== "Viel / Sur") return false;
         if (state.filterMode === "VIP" && v.sector !== "VIP" && v.sector !== "PMR") return false;
-        if (q && !v.patente.includes(q) && !(v.modelo || "").toUpperCase().includes(q)) return false;
+
+        if (targetTime) {
+          return matchedIds.has(v.id);
+        }
+        if (q && !v.patente.includes(q) && !(v.modelo || "").toUpperCase().includes(q) && !(v.hora || "").includes(q)) {
+          return false;
+        }
         return true;
       });
+
+      if (targetTime && /^\d{2}:\d{2}$/.test(targetTime)) {
+        const [th, tm] = targetTime.split(":").map(Number);
+        const targetMinutes = th * 60 + tm;
+        filtered = [...filtered].sort((a, b) => {
+          const [ah, am] = (a.hora || "00:00").split(":").map(Number);
+          const [bh, bm] = (b.hora || "00:00").split(":").map(Number);
+          return Math.abs((ah * 60 + am) - targetMinutes) - Math.abs((bh * 60 + bm) - targetMinutes);
+        });
+      }
 
       document.getElementById("searchCount").textContent = `${filtered.length} registros`;
       const container = document.getElementById("vehiculosList");
       if (!filtered.length) {
-        container.innerHTML = `<div style="text-align:center; padding:16px; color:var(--text-muted); font-size:13px;">Sin registros en esta vista.</div>`;
+        container.innerHTML = `<div style="text-align:center; padding:16px; color:var(--text-muted); font-size:13px;">Sin registros para este criterio.</div>`;
         return;
       }
 
-      container.innerHTML = filtered.map(v => `
-        <div class="veh-item">
-          ${v.photo ? `<img src="${v.photo}" class="veh-thumb" />` : `<div class="veh-thumb" style="display:flex;align-items:center;justify-content:center;font-size:20px;">🚘</div>`}
-          <div class="veh-info">
-            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-              <span class="plate-tag">${v.patente}</span>
-              <span style="font-size:11px; font-weight:700; color:var(--text-muted);">${v.sector} · ${v.hora}</span>
+      container.innerHTML = filtered.map(v => {
+        const isTimeMatch = matchedIds.has(v.id);
+        return `
+          <div class="veh-item ${isTimeMatch ? "time-match" : ""}">
+            ${v.photo ? `<img src="${v.photo}" class="veh-thumb" />` : `<div class="veh-thumb" style="display:flex;align-items:center;justify-content:center;font-size:20px;">🚘</div>`}
+            <div class="veh-info">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                <span class="plate-tag">${v.patente}</span>
+                <span class="time-tag">🕒 ${v.hora || "--:--"}</span>
+                <span style="font-size:11px; font-weight:700; color:var(--text-muted);">${v.sector}</span>
+              </div>
+              <div style="font-size:12px; margin-top:4px; color:var(--text-muted);">${v.modelo || "Sin modelo"}</div>
+              ${v.dano ? `<div style="font-size:11px; font-weight:800; color:var(--danger); margin-top:2px;">⚠️ ${v.danoDesc || "Daño previo registrado"}</div>` : ""}
             </div>
-            <div style="font-size:12px; margin-top:4px; color:var(--text-muted);">${v.modelo || "Sin modelo"}</div>
-            ${v.dano ? `<div style="font-size:11px; font-weight:800; color:var(--danger); margin-top:2px;">⚠️ ${v.danoDesc || "Daño previo registrado"}</div>` : ""}
+            <button type="button" class="btn btn-primary btn-sm" data-guide-id="${v.id}">🧭 Guiar</button>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="guiarHaciaVehiculo(${v.id})">🧭 Guiar</button>
-        </div>
-      `).join("");
+        `;
+      }).join("");
     }
 
-    // BARRIDO NOCTURNO
-    function cargarFotoBarrido(event) {
-      const file = event.target.files[0];
+    function guiarHaciaVehiculo(id) {
+      const v = state.vehiculos.find(x => x.id === id);
+      if (!v) return;
+      const banner = document.getElementById("routeBanner");
+      banner.style.display = "block";
+      banner.textContent = `🧭 Objetivo: ${v.patente} (${v.sector} · ${v.hora || "--:--"}) en la Elipse.`;
+
+      if (leafletMaps.search && leafletLayers.searchRoute && window.L) {
+        leafletLayers.searchRoute.clearLayers();
+        L.circleMarker([v.lat, v.lng], { radius: 10, color: "#ffffff", fillColor: "#b8293d", fillOpacity: 1, weight: 3 }).addTo(leafletLayers.searchRoute);
+        leafletMaps.search.setView([v.lat, v.lng], mapZooms.search);
+
+        if (state.liveCoords.lat) {
+          L.polyline([[state.liveCoords.lat, state.liveCoords.lng], [v.lat, v.lng]], { color: "#38bdf8", weight: 4, dashArray: "8, 8" }).addTo(leafletLayers.searchRoute);
+          const dist = Math.round(leafletMaps.search.distance([state.liveCoords.lat, state.liveCoords.lng], [v.lat, v.lng]));
+          banner.textContent = `🧭 Ruta activa a ${v.patente} (${v.sector} · ${v.hora}): ${dist} m desde tu posición.`;
+        }
+      }
+      renderAllMaps();
+    }
+
+    // PERSONAL, TELÉFONOS Y SOS
+    function editOperatorPrompt(id) {
+      if (!isSupervisor()) return;
+      const person = state.staff.find(s => s.id === id);
+      if (!person) return;
+
+      const nuevoNombre = prompt("Nombre del integrante:", person.name);
+      if (nuevoNombre && nuevoNombre.trim()) person.name = nuevoNombre.trim();
+
+      const nuevaRadio = prompt("Radio asignada (ej: R#03):", person.radio);
+      if (nuevaRadio && nuevaRadio.trim()) person.radio = nuevaRadio.trim();
+
+      const nuevoTel = prompt("Teléfono para llamadas/WhatsApp (ej: +56912345678):", person.phone || "");
+      if (nuevoTel !== null) person.phone = nuevoTel.trim();
+
+      saveState();
+      renderPersonalTab();
+    }
+
+    function renderSOSModal() {
+      const amaro = state.staff.find(s => s.id === 2) || state.staff.find(s => s.isSup) || { name: "Amaro", radio: "R#02", phone: "" };
+      const cleanTel = (amaro.phone || "").replace(/[^0-9+]/g, "");
+      const waTel = cleanTel.replace("+", "");
+
+      const card = document.getElementById("sosAmaroCard");
+      if (card) {
+        card.innerHTML = `
+          <div>
+            <div style="font-size:14px; font-weight:800;">👑 ${amaro.name} <span style="color:var(--accent);">(${amaro.radio})</span></div>
+            <div style="font-size:11px; color:var(--text-muted);">${cleanTel ? cleanTel : "Sin teléfono configurado aún"}</div>
+          </div>
+          <span style="font-size:11px; font-weight:800; color:var(--ok);">● TURNO</span>
+        `;
+      }
+
+      const callLink = document.getElementById("sosCallLink");
+      const waLink = document.getElementById("sosWaLink");
+      if (callLink) callLink.href = cleanTel ? `tel:${cleanTel}` : "#";
+      if (waLink) waLink.href = waTel ? `https://wa.me/${waTel}` : "https://wa.me/";
+    }
+
+    function sendSOSWithGPS() {
+      const amaro = state.staff.find(s => s.id === 2) || {};
+      const cleanTel = (amaro.phone || "").replace(/[^0-9+]/g, "").replace("+", "");
+      const lat = state.liveCoords.lat ? state.liveCoords.lat.toFixed(5) : ELIPSE_CENTER[0];
+      const lng = state.liveCoords.lng ? state.liveCoords.lng.toFixed(5) : ELIPSE_CENTER[1];
+      const name = (document.getElementById("myLiveName").value || "").trim() || "Operador Terreno";
+      const mapsUrl = `https://maps.google.com/?q=${lat},${lng}`;
+      const text = encodeURIComponent(`🚨 AVISO / EMERGENCIA SANTANDER ARENA (ELIPSE)
+Operador: ${name}
+Ubicación GPS: ${lat}, ${lng}
+Mapa: ${mapsUrl}`);
+      const base = cleanTel ? `https://wa.me/${cleanTel}` : "https://wa.me/";
+      window.open(`${base}?text=${text}`, "_blank");
+    }
+
+    function renderPersonalTab() {
+      const sup = isSupervisor();
+      const sups = state.staff.filter(s => s.isSup);
+
+      const supHtml = sups.map(s => {
+        const cleanTel = (s.phone || "").replace(/[^0-9+]/g, "");
+        const waTel = cleanTel.replace("+", "");
+        return `
+          <div class="contact-card-aco">
+            <div>
+              <div style="font-size:13px; font-weight:800;">👑 ${s.name} <span style="color:var(--accent);">(${s.radio})</span></div>
+              <div style="font-size:11px; color:${s.side === "Lado Norte" ? "var(--north)" : "var(--south)"}; font-weight:700;">
+                ${s.side} ${cleanTel ? "· " + cleanTel : "· Sin teléfono"}
+              </div>
+            </div>
+            <div style="display:flex; gap:5px;">
+              ${cleanTel ? `<a href="tel:${cleanTel}" class="btn btn-ok btn-sm">📞 Llamar</a>` : ""}
+              ${waTel ? `<a href="https://wa.me/${waTel}" target="_blank" class="btn btn-primary btn-sm">💬 WA</a>` : ""}
+              ${sup ? `<button type="button" class="btn btn-sm" data-edit-staff="${s.id}" title="Editar teléfono">✏️</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const supBoxMain = document.getElementById("supervisorsContactBox");
+      if (supBoxMain) supBoxMain.innerHTML = supHtml;
+      const supBoxModal = document.getElementById("modalSupervisorsBox");
+      if (supBoxModal) supBoxModal.innerHTML = supHtml;
+
+      const totalLbl = document.getElementById("staffTotalLabel");
+      if (totalLbl) totalLbl.textContent = `${state.staff.length} en turno`;
+
+      const list = document.getElementById("staffList");
+      if (list) {
+        list.innerHTML = state.staff.map(s => {
+          const cleanTel = (s.phone || "").replace(/[^0-9+]/g, "");
+          const waTel = cleanTel.replace("+", "");
+          return `
+            <div class="caja-card" style="padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
+              <div>
+                <div style="font-size:13px; font-weight:800;">
+                  <span style="color:#ff5252;">●</span> ${s.name} <span style="color:var(--accent);">${s.radio}</span>
+                </div>
+                <div style="font-size:11px; color:${s.side === "Lado Norte" ? "var(--north)" : "var(--south)"}; font-weight:700;">
+                  ${s.side} ${cleanTel ? "· " + cleanTel : ""}
+                </div>
+              </div>
+              <div style="display:flex; gap:5px;">
+                ${cleanTel ? `<a href="tel:${cleanTel}" class="btn btn-ok btn-sm">📞</a>` : ""}
+                ${waTel ? `<a href="https://wa.me/${waTel}" target="_blank" class="btn btn-primary btn-sm">💬</a>` : ""}
+                ${sup ? `<button type="button" class="btn btn-sm" data-edit-staff="${s.id}" title="Editar nombre, radio o teléfono">✏️</button>` : ""}
+                ${(!s.isSup && sup) ? `<button type="button" class="btn btn-danger btn-sm" data-del-staff="${s.id}">✕</button>` : ""}
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      renderSOSModal();
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add("open");
+      if (id === "modalTactico" || id === "modalSOS") renderPersonalTab();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove("open");
+    }
+
+    function actualizarUI() {
+      const t = calcularTotales();
+      document.getElementById("hudIngresos").textContent = `${t.ingresos} / ${t.faltan}`;
+      document.getElementById("hudDanos").textContent = t.danos;
+      document.getElementById("hudTeamBadge").textContent = state.staff.length;
+
+      document.getElementById("kpiCupo").textContent = state.cupo;
+      document.getElementById("kpiIngresosFaltan").textContent = `${t.ingresos} / ${t.faltan}`;
+      document.getElementById("kpiQuedan").textContent = `${t.emoji} ${t.faltan}`;
+
+      document.getElementById("totalAutosViel").textContent = t.autosViel;
+      document.getElementById("totalAutosTupper").textContent = t.autosTupper;
+      document.getElementById("valCajasViel").textContent = state.cajasViel;
+      document.getElementById("valCajasTupper").textContent = state.cajasTupper;
+
+      document.getElementById("catBuses").textContent = state.cats.buses;
+      document.getElementById("catVan").textContent = state.cats.van;
+      document.getElementById("catMotos").textContent = state.cats.motos;
+      document.getElementById("catPref").textContent = t.prefTotal;
+
+      actualizarEstimadorDobles();
+      renderListaVehiculos();
+      renderAllMaps();
+      renderPersonalTab();
+    }
+
+    // DELEGACIÓN DE CLICS
+    document.addEventListener("click", (e) => {
+      const zoomBtn = e.target.closest("[data-map-zoom]");
+      if (zoomBtn) {
+        const kind = zoomBtn.getAttribute("data-map-zoom");
+        const delta = Number(zoomBtn.getAttribute("data-delta") || 0);
+        mapZooms[kind] = Math.max(15, Math.min(20, (mapZooms[kind] || 18) + delta));
+        renderAllMaps();
+        return;
+      }
+
+      const tabBtn = e.target.closest("[data-tab]");
+      if (tabBtn) {
+        switchTab(tabBtn.getAttribute("data-tab"));
+        return;
+      }
+
+      const openMod = e.target.closest("[data-open-modal]");
+      if (openMod) {
+        openModal(openMod.getAttribute("data-open-modal"));
+        return;
+      }
+
+      const closeMod = e.target.closest("[data-close-modal]");
+      if (closeMod) {
+        closeModal(closeMod.getAttribute("data-close-modal"));
+        return;
+      }
+
+      if (e.target.classList.contains("modal-backdrop")) {
+        e.target.classList.remove("open");
+        return;
+      }
+
+      const sectorBtn = e.target.closest("[data-sector]");
+      if (sectorBtn) {
+        document.querySelectorAll(".sector-btn").forEach(b => b.classList.remove("active"));
+        sectorBtn.classList.add("active");
+        state.selectedSector = sectorBtn.getAttribute("data-sector");
+        return;
+      }
+
+      const filterBtn = e.target.closest("[data-filter]");
+      if (filterBtn) {
+        document.querySelectorAll(".filter-chip").forEach(c => c.classList.remove("active"));
+        filterBtn.classList.add("active");
+        state.filterMode = filterBtn.getAttribute("data-filter");
+        renderListaVehiculos();
+        return;
+      }
+
+      const guideBtn = e.target.closest("[data-guide-id]");
+      if (guideBtn) {
+        guiarHaciaVehiculo(Number(guideBtn.getAttribute("data-guide-id")));
+        return;
+      }
+
+      const cupoBtn = e.target.closest("[data-cupo]");
+      if (cupoBtn) {
+        state.cupo = Number(cupoBtn.getAttribute("data-cupo")) || 1900;
+        document.getElementById("inputCupoManual").value = state.cupo;
+        saveState();
+        return;
+      }
+
+      const cajaBtn = e.target.closest("[data-caja]");
+      if (cajaBtn) {
+        const lado = cajaBtn.getAttribute("data-caja");
+        const delta = Number(cajaBtn.getAttribute("data-delta"));
+        if (lado === "viel") state.cajasViel = Math.max(0, state.cajasViel + delta);
+        if (lado === "tupper") state.cajasTupper = Math.max(0, state.cajasTupper + delta);
+        saveState();
+        return;
+      }
+
+      const cajaManualBtn = e.target.closest("[data-caja-manual]");
+      if (cajaManualBtn) {
+        const lado = cajaManualBtn.getAttribute("data-caja-manual");
+        if (lado === "viel") {
+          const v = parseInt(document.getElementById("manualCajasViel").value, 10);
+          if (!isNaN(v) && v >= 0) state.cajasViel = v;
+          document.getElementById("manualCajasViel").value = "";
+        } else {
+          const v = parseInt(document.getElementById("manualCajasTupper").value, 10);
+          if (!isNaN(v) && v >= 0) state.cajasTupper = v;
+          document.getElementById("manualCajasTupper").value = "";
+        }
+        saveState();
+        return;
+      }
+
+      const doblesDeltaBtn = e.target.closest("[data-dobles-delta]");
+      if (doblesDeltaBtn) {
+        const side = doblesDeltaBtn.getAttribute("data-dobles-delta");
+        const delta = Number(doblesDeltaBtn.getAttribute("data-delta"));
+        if (side === "north") state.doblesNorth = Math.max(1, (state.doblesNorth || 23) + delta);
+        if (side === "south") state.doblesSouth = Math.max(1, (state.doblesSouth || 23) + delta);
+        saveState();
+        return;
+      }
+
+      const catBtn = e.target.closest("[data-cat]");
+      if (catBtn) {
+        const cat = catBtn.getAttribute("data-cat");
+        const delta = Number(catBtn.getAttribute("data-delta"));
+        state.cats[cat] = Math.max(0, (state.cats[cat] || 0) + delta);
+        saveState();
+        return;
+      }
+
+      const pinKey = e.target.closest("[data-pin]");
+      if (pinKey) {
+        pressPin(pinKey.getAttribute("data-pin"));
+        return;
+      }
+
+      const editBtn = e.target.closest("[data-edit-staff]");
+      if (editBtn) {
+        editOperatorPrompt(Number(editBtn.getAttribute("data-edit-staff")));
+        return;
+      }
+
+      const delStaffBtn = e.target.closest("[data-del-staff]");
+      if (delStaffBtn) {
+        const id = Number(delStaffBtn.getAttribute("data-del-staff"));
+        state.staff = state.staff.filter(s => s.id !== id);
+        saveState();
+        renderPersonalTab();
+        return;
+      }
+
+      const actionBtn = e.target.closest("[data-action]");
+      if (actionBtn) {
+        const act = actionBtn.getAttribute("data-action");
+        if (act === "role-trigger") handleRoleTrigger();
+        else if (act === "force-gps-refresh") startContinuousGPS(true);
+        else if (act === "pin-clear") clearPin();
+        else if (act === "pin-submit") submitPin();
+        else if (act === "toggle-camera") toggleCamera();
+        else if (act === "capture-frame") captureFrame();
+        else if (act === "gps-register") startContinuousGPS(true);
+        else if (act === "save-vehicle") guardarVehiculo();
+        else if (act === "filter-danos") {
+          switchTab("tabBuscar");
+          const chip = document.querySelector('.filter-chip[data-filter="DANOS"]');
+          if (chip) chip.click();
+        }
+        else if (act === "gps-search") {
+          startContinuousGPS(false);
+          if (leafletMaps.search && state.liveCoords.lat) {
+            leafletMaps.search.setView([state.liveCoords.lat, state.liveCoords.lng], mapZooms.search);
+          }
+          renderAllMaps();
+        }
+        else if (act === "clear-time-search") {
+          document.getElementById("searchTimeInput").value = "";
+          document.getElementById("searchInput").value = "";
+          renderListaVehiculos();
+          renderAllMaps();
+        }
+        else if (act === "export-json") {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = `santander_arena_turno_${new Date().toISOString().slice(0, 10)}.json`;
+          a.click();
+        }
+        else if (act === "reset-counters") {
+          if (confirm("¿Reiniciar contadores de cajas y categorías del turno?")) {
+            state.cajasViel = 0;
+            state.cajasTupper = 0;
+            state.cats = { buses: 0, van: 0, motos: 0, pref: 0 };
+            saveState();
+          }
+        }
+        else if (act === "apply-cupo") {
+          const val = parseInt(document.getElementById("inputCupoManual").value, 10);
+          if (val > 0) {
+            state.cupo = val;
+            saveState();
+          }
+        }
+        else if (act === "apply-dobles-global") {
+          const val = parseInt(document.getElementById("inputDoblesGlobal").value, 10);
+          if (val > 0) {
+            state.doblesNorth = val;
+            state.doblesSouth = val;
+            saveState();
+          }
+        }
+        else if (act === "apply-dobles-north") {
+          const val = parseInt(document.getElementById("inputDoblesNorth").value, 10);
+          if (val > 0) {
+            state.doblesNorth = val;
+            document.getElementById("inputDoblesNorth").value = "";
+            saveState();
+          }
+        }
+        else if (act === "apply-dobles-south") {
+          const val = parseInt(document.getElementById("inputDoblesSouth").value, 10);
+          if (val > 0) {
+            state.doblesSouth = val;
+            document.getElementById("inputDoblesSouth").value = "";
+            saveState();
+          }
+        }
+        else if (act === "report-wa") reportarWhatsApp();
+        else if (act === "clear-sweep") {
+          const wrap = document.getElementById("sweepWrap");
+          wrap.querySelectorAll(".sweep-pin").forEach(p => p.remove());
+          document.getElementById("sweepCounter").textContent = "0 marcados";
+        }
+        else if (act === "center-staff-elipse") {
+          mapZooms.staff = 18;
+          if (leafletMaps.staff) leafletMaps.staff.setView(ELIPSE_CENTER, 18);
+          renderAllMaps();
+        }
+        else if (act === "toggle-staff-heat") {
+          state.showStaffHeat = !state.showStaffHeat;
+          actionBtn.textContent = state.showStaffHeat ? "🔥 Calor: ON" : "🔥 Calor: OFF";
+          renderAllMaps();
+        }
+        else if (act === "add-staff") {
+          const name = (document.getElementById("staffName").value || "").trim();
+          if (!name) return;
+          const radio = (document.getElementById("staffRadio").value || "R#03").trim();
+          const side = document.getElementById("staffSide").value;
+          const phone = (document.getElementById("staffPhone").value || "").trim();
+          const offsetLat = side === "Lado Norte" ? -33.4621 : side === "Lado Sur" ? -33.4635 : -33.4628;
+          const offsetLng = -70.6608 + (Math.random() - 0.5) * 0.0008;
+          state.staff.push({ id: Date.now(), name, side, radio, phone, lat: offsetLat, lng: offsetLng, isSup: false, live: true });
+          document.getElementById("staffName").value = "";
+          document.getElementById("staffPhone").value = "";
+          saveState();
+          renderPersonalTab();
+        }
+        else if (act === "send-sos-gps") sendSOSWithGPS();
+        else if (act === "save-amaro-phone") {
+          const pA = (document.getElementById("sosEditAmaroPhone").value || "").trim();
+          if (pA) {
+            state.staff.forEach(s => { if (s.id === 2) s.phone = pA; });
+            document.getElementById("sosEditAmaroPhone").value = "";
+            saveState();
+            renderPersonalTab();
+          }
+        }
+        else if (act === "save-sup-pin") {
+          const np = (document.getElementById("cfgPinSup").value || "").trim();
+          if (np.length >= 4) {
+            localStorage.setItem("sa_pin_sup", np);
+            document.getElementById("cfgPinSup").value = "";
+            alert("✅ PIN de Supervisor actualizado.");
+          }
+        }
+        else if (act === "save-sup-phones") {
+          const pJ = (document.getElementById("cfgPhoneJoana").value || "").trim();
+          const pA = (document.getElementById("cfgPhoneAmaro").value || "").trim();
+          state.staff.forEach(s => {
+            if (s.id === 1 && pJ) s.phone = pJ;
+            if (s.id === 2 && pA) s.phone = pA;
+          });
+          saveState();
+          renderPersonalTab();
+          alert("✅ Teléfonos guardados.");
+        }
+      }
+    });
+
+    // TOQUE SOBRE EL CANVAS DE REGISTRO PARA FIJAR PIN EN LA ELIPSE
+    document.getElementById("canvasRegister").addEventListener("click", (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const y = e.clientY - rect.top;
+      const coords = pointToLatLng(x, y, rect.width, rect.height, state.regCoords.lat, state.regCoords.lng, mapZooms.register);
+      state.regCoords = coords;
+      document.getElementById("gpsCoordLabel").textContent = `📍 Pin: ${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`;
+      renderAllMaps();
+    });
+
+    document.getElementById("inputPatente").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        guardarVehiculo();
+      }
+    });
+
+    document.getElementById("inputModelo").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        guardarVehiculo();
+      }
+    });
+
+    document.getElementById("chkDano").addEventListener("change", (e) => {
+      document.getElementById("danoBox").style.display = e.target.checked ? "block" : "none";
+    });
+
+    document.getElementById("searchInput").addEventListener("input", () => {
+      renderListaVehiculos();
+      renderAllMaps();
+    });
+
+    document.getElementById("searchTimeInput").addEventListener("input", () => {
+      renderListaVehiculos();
+      renderAllMaps();
+    });
+
+    document.getElementById("searchTimeWindow").addEventListener("change", () => {
+      renderListaVehiculos();
+      renderAllMaps();
+    });
+
+    document.getElementById("doblesEstTime").addEventListener("input", actualizarEstimadorDobles);
+    document.getElementById("doblesEstSide").addEventListener("change", actualizarEstimadorDobles);
+
+    document.getElementById("fileInput").addEventListener("change", handleImageFile);
+
+    document.getElementById("chkLightMode").addEventListener("change", (e) => {
+      state.theme = e.target.checked ? "light" : "dark";
+      applyVisualSettings();
+      saveState();
+    });
+
+    document.getElementById("chkHighContrast").addEventListener("change", (e) => {
+      state.contrast = e.target.checked ? "high" : "normal";
+      applyVisualSettings();
+      saveState();
+    });
+
+    document.getElementById("sweepFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = (ev) => {
         const img = document.getElementById("sweepImg");
-        img.src = e.target.result;
+        img.src = ev.target.result;
         img.style.display = "block";
         document.getElementById("sweepPlaceholder").style.display = "none";
       };
       reader.readAsDataURL(file);
-    }
+    });
 
-    function marcarPuntoBarrido(event) {
+    document.getElementById("sweepWrap").addEventListener("click", (e) => {
       const img = document.getElementById("sweepImg");
       if (img.style.display === "none") return;
       const wrap = document.getElementById("sweepWrap");
       const rect = wrap.getBoundingClientRect();
-      const xPct = ((event.clientX - rect.left) / rect.width) * 100;
-      const yPct = ((event.clientY - rect.top) / rect.height) * 100;
+      const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+      const yPct = ((e.clientY - rect.top) / rect.height) * 100;
       const count = wrap.querySelectorAll(".sweep-pin").length + 1;
-
       const pin = document.createElement("div");
       pin.className = "sweep-pin";
       pin.style.left = `${xPct}%`;
@@ -1650,95 +2811,15 @@
       pin.textContent = count;
       wrap.appendChild(pin);
       document.getElementById("sweepCounter").textContent = `${count} marcados`;
-    }
+    });
 
-    function limpiarBarrido() {
-      const wrap = document.getElementById("sweepWrap");
-      wrap.querySelectorAll(".sweep-pin").forEach(p => p.remove());
-      document.getElementById("sweepCounter").textContent = "0 marcados";
-    }
-
-    // CENTRO TÁCTICO Y RADAR
-    function agregarPersonal() {
-      const name = (document.getElementById("staffName").value || "").trim();
-      if (!name) return;
-      const radio = (document.getElementById("staffRadio").value || "R#02").trim();
-      const side = document.getElementById("staffSide").value;
-      const phone = (document.getElementById("staffPhone").value || "").trim();
-
-      const offsetLat = side === "Lado Norte" ? -33.4614 : -33.4642;
-      const offsetLng = -70.6622 + (Math.random() - 0.5) * 0.002;
-
-      state.staff.push({
-        id: Date.now(),
-        name,
-        side,
-        radio,
-        phone,
-        lat: offsetLat,
-        lng: offsetLng,
-        isSup: false
-      });
-
-      document.getElementById("staffName").value = "";
-      document.getElementById("staffPhone").value = "";
-      saveState();
-      renderRadar();
-    }
-
-    function eliminarPersonal(id) {
-      state.staff = state.staff.filter(s => s.id !== id);
-      saveState();
-      renderRadar();
-    }
-
-    function renderRadar() {
-      if (!layerRadarPins) return;
-      layerRadarPins.clearLayers();
-      state.staff.forEach(s => {
-        const bg = s.isSup ? "#facc15" : s.side === "Lado Norte" ? "#38bdf8" : s.side === "Lado Sur" ? "#fb923c" : "#a855f7";
-        const icon = L.divIcon({
-          className: "",
-          html: `<div style="width:28px;height:28px;border-radius:50%;background:${bg};color:#000;font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.6);">${s.isSup ? "S" : s.radio.replace("R#", "")}</div>`,
-          iconSize: [28, 28],
-          iconAnchor: [14, 14]
-        });
-        L.marker([s.lat, s.lng], { icon })
-          .bindPopup(`<strong>${s.name}</strong><br>${s.side} · ${s.radio}`)
-          .addTo(layerRadarPins);
-      });
-
-      const list = document.getElementById("staffList");
-      list.innerHTML = state.staff.map(s => `
-        <div class="caja-card" style="padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px;">
-          <div>
-            <div style="font-size:13px; font-weight:800;">${s.name} <span style="color:var(--accent);">${s.radio}</span></div>
-            <div style="font-size:11px; color:${s.side === 'Lado Norte' ? 'var(--north)' : 'var(--south)'}; font-weight:700;">${s.side}</div>
-          </div>
-          <div style="display:flex; gap:5px;">
-            ${s.phone ? `<a href="tel:${s.phone}" class="btn btn-ok btn-sm" style="text-decoration:none;">📞</a>` : ""}
-            ${!s.isSup ? `<button class="btn btn-danger btn-sm" onclick="eliminarPersonal(${s.id})">✕</button>` : ""}
-          </div>
-        </div>
-      `).join("");
-    }
-
-    // EXPORTAR / FUSIONAR TURNO
-    function exportarTurnoJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `santander_arena_turno_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-    }
-
-    function importarTurnoJSON(event) {
-      const file = event.target.files[0];
+    document.getElementById("importJsonInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = (e) => {
+      reader.onload = (ev) => {
         try {
-          const data = JSON.parse(e.target.result);
+          const data = JSON.parse(ev.target.result);
           if (Array.isArray(data.vehiculos)) {
             const existingIds = new Set(state.vehiculos.map(v => v.id));
             data.vehiculos.forEach(v => {
@@ -1752,59 +2833,58 @@
         }
       };
       reader.readAsText(file);
-    }
-
-    // MODALES
-    function openModal(id) {
-      document.getElementById(id).classList.add("open");
-      if (id === "modalTactico" && mapRadar) {
-        setTimeout(() => {
-          mapRadar.invalidateSize();
-          renderRadar();
-        }, 120);
-      }
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove("open");
-    }
-
-    function closeModalOnBg(e, id) {
-      if (e.target.id === id) closeModal(id);
-    }
-
-    // ACTUALIZACIÓN GLOBAL DE INTERFAZ
-    function actualizarUI() {
-      const t = calcularTotales();
-      document.getElementById("hudIngresos").textContent = `${t.ingresos}/${state.cupo}`;
-      document.getElementById("hudQuedan").textContent = `${t.emoji} ${t.quedan}`;
-      document.getElementById("hudDanos").textContent = t.danos;
-      document.getElementById("hudTeamBadge").textContent = state.staff.length;
-
-      document.getElementById("kpiCupo").textContent = state.cupo;
-      document.getElementById("kpiIngresos").textContent = t.ingresos;
-      document.getElementById("kpiQuedan").textContent = `${t.emoji} ${t.quedan}`;
-
-      document.getElementById("totalAutosViel").textContent = t.autosViel;
-      document.getElementById("totalAutosTupper").textContent = t.autosTupper;
-      document.getElementById("valCajasViel").textContent = state.cajasViel;
-      document.getElementById("valCajasTupper").textContent = state.cajasTupper;
-
-      document.getElementById("catBuses").textContent = state.cats.buses;
-      document.getElementById("catVan").textContent = state.cats.van;
-      document.getElementById("catMotos").textContent = state.cats.motos;
-      document.getElementById("catPref").textContent = t.prefTotal;
-
-      renderListaVehiculos();
-      renderFirmaCalor();
-    }
-
-    window.addEventListener("DOMContentLoaded", () => {
-      loadState();
-      applyVisualSettings();
-      initMaps();
-      actualizarUI();
     });
+
+    document.getElementById("waCapInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file || !window.Tesseract) return;
+      try {
+        const res = await Tesseract.recognize(file, "spa");
+        const nums = res.data.text.match(/\d{2,4}/g);
+        if (nums && nums.length) {
+          const mayor = Math.max(...nums.map(Number));
+          if (confirm(`Se detectó el número ${mayor} en la captura. ¿Sumarlo a Cajas Tupper?`)) {
+            state.cajasTupper += mayor;
+            saveState();
+          }
+        } else {
+          alert("No se detectaron cifras claras en la captura.");
+        }
+      } catch (err) {}
+    });
+
+    function loadExternalAssets() {
+      const leafletCss = document.createElement("link");
+      leafletCss.rel = "stylesheet";
+      leafletCss.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+      document.head.appendChild(leafletCss);
+
+      const leafletJs = document.createElement("script");
+      leafletJs.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+      leafletJs.onload = () => {
+        leafletLoaded = true;
+        renderAllMaps();
+      };
+      document.body.appendChild(leafletJs);
+
+      const exifJs = document.createElement("script");
+      exifJs.src = "https://cdn.jsdelivr.net/npm/exifr/dist/lite.umd.js";
+      document.body.appendChild(exifJs);
+
+      const tessJs = document.createElement("script");
+      tessJs.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+      document.body.appendChild(tessJs);
+    }
+
+    window.addEventListener("resize", () => renderAllMaps());
+
+    // ARRANQUE INMEDIATO + GPS AUTOMÁTICO EN LA ELIPSE
+    loadState();
+    applyVisualSettings();
+    applyRoleUI();
+    actualizarUI();
+    loadExternalAssets();
+    startContinuousGPS(false);
   </script>
 </body>
 </html>
