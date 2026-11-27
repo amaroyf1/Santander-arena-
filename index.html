@@ -131,14 +131,14 @@
     .brand-row {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       margin-top: 1px;
     }
 
     .role-pill {
       font-size: 9px;
       font-weight: 900;
-      padding: 3px 6px;
+      padding: 3px 5px;
       border-radius: 999px;
       background: var(--bg-card-2);
       border: 1px solid var(--accent-border);
@@ -153,10 +153,10 @@
       color: #ffffff;
     }
 
-    .gps-chip {
+    .gps-chip, .cloud-chip {
       font-size: 9px;
       font-weight: 800;
-      padding: 3px 6px;
+      padding: 3px 5px;
       border-radius: 999px;
       border: 1px solid var(--border-color);
       background: var(--bg-card-2);
@@ -166,12 +166,12 @@
       line-height: 1;
     }
 
-    .gps-chip.gps-ok {
+    .gps-chip.gps-ok, .cloud-chip.cloud-ok {
       color: var(--ok);
       border-color: rgba(16, 185, 129, 0.55);
     }
 
-    .gps-chip.gps-err {
+    .gps-chip.gps-err, .cloud-chip.cloud-err {
       color: var(--danger);
       border-color: rgba(239, 68, 68, 0.55);
     }
@@ -226,9 +226,9 @@
       color: var(--text-main);
       border: 1px solid var(--border-color);
       border-radius: 9px;
-      width: 30px;
-      height: 30px;
-      font-size: 13px;
+      width: 28px;
+      height: 28px;
+      font-size: 12px;
       font-weight: 800;
       display: inline-flex;
       align-items: center;
@@ -356,6 +356,7 @@
     input[type="number"],
     input[type="tel"],
     input[type="time"],
+    input[type="url"],
     select {
       width: 100%;
       background: var(--bg-input);
@@ -399,7 +400,7 @@
     /* MAPA AISLADO CON RESPALDO VECTORIAL + SATÉLITE */
     .map-box {
       width: 100%;
-      height: 235px;
+      height: 245px;
       border-radius: 13px;
       overflow: hidden;
       border: 1px solid var(--border-color);
@@ -424,6 +425,7 @@
       width: 100%;
       height: 100%;
       z-index: 2;
+      pointer-events: auto;
     }
 
     .map-zoom-controls {
@@ -437,13 +439,13 @@
     }
 
     .map-zoom-btn {
-      width: 30px;
-      height: 30px;
+      width: 32px;
+      height: 32px;
       border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.35);
-      background: rgba(15, 9, 11, 0.85);
+      border: 1px solid rgba(255,255,255,0.4);
+      background: rgba(15, 9, 11, 0.88);
       color: #ffffff;
-      font-size: 16px;
+      font-size: 18px;
       font-weight: 900;
       cursor: pointer;
       display: flex;
@@ -830,6 +832,7 @@
       <div class="brand-row">
         <button type="button" class="role-pill" id="hudRoleBtn" data-action="role-trigger">🦺 ACO</button>
         <button type="button" class="gps-chip" id="hudGpsBtn" data-action="force-gps-refresh" title="Calibrar GPS de alta precisión">🛰️ GPS</button>
+        <button type="button" class="cloud-chip" id="hudCloudBtn" data-open-modal="modalCloudSync" title="Sincronización Multi-Celular en Vivo">☁️ LOCAL</button>
       </div>
     </div>
 
@@ -913,6 +916,12 @@
           <button type="button" class="btn btn-sm" data-action="gps-register">📍 Precisar GPS</button>
         </div>
 
+        <div class="legend-bar">
+          <span class="legend-chip" style="color:var(--north);">▭ Norte / Tupper</span>
+          <span class="legend-chip" style="color:var(--south);">▭ Sur / Viel</span>
+          <span class="legend-chip" style="color:#facc15;">▭ Punto Cero / VIP</span>
+        </div>
+
         <div id="mapRegister" class="map-box" data-map-kind="register">
           <canvas id="canvasRegister" class="map-canvas-layer"></canvas>
           <div id="leafletRegister" class="map-leaflet-layer"></div>
@@ -932,17 +941,17 @@
     <section id="tabBuscar" class="tab-view">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">🔥 Firma de Calor y Guía Satelital · Elipse</h2>
+          <h2 class="card-title">🛰️ Satélite Vehicular y Firma de Calor · Elipse</h2>
           <button type="button" class="btn btn-sm" data-action="gps-search">📍 Mi Ubicación</button>
         </div>
         <div class="legend-bar">
-          <span class="legend-chip" style="color:var(--north);">● Norte / Tupper</span>
-          <span class="legend-chip" style="color:var(--south);">● Sur / Viel</span>
-          <span class="legend-chip" style="color:var(--warn);">● Rango Hora</span>
+          <span class="legend-chip" style="color:var(--north);">▭ Norte / Tupper</span>
+          <span class="legend-chip" style="color:var(--south);">▭ Sur / Viel</span>
+          <span class="legend-chip" style="color:#facc15;">▭ VIP / Punto Cero</span>
           <span class="legend-chip" style="color:var(--danger);">● Daño Previo</span>
         </div>
 
-        <div id="mapSearch" class="map-box" style="height:245px;" data-map-kind="search">
+        <div id="mapSearch" class="map-box" style="height:255px;" data-map-kind="search">
           <canvas id="canvasSearch" class="map-canvas-layer"></canvas>
           <div id="leafletSearch" class="map-leaflet-layer"></div>
           <div class="map-zoom-controls">
@@ -1230,9 +1239,9 @@
 
         <div class="legend-bar">
           <span class="legend-chip" style="color:#ff5252;">● Punto Rojo Vivo</span>
-          <span class="legend-chip" style="color:var(--north);">● Norte / Tupper</span>
-          <span class="legend-chip" style="color:var(--south);">● Sur / Viel</span>
-          <span class="legend-chip" style="color:var(--danger);">🔥 Densidad</span>
+          <span class="legend-chip" style="color:var(--north);">▭ Norte / Tupper</span>
+          <span class="legend-chip" style="color:var(--south);">▭ Sur / Viel</span>
+          <span class="legend-chip" style="color:#facc15;">▭ VIP</span>
         </div>
 
         <div id="mapStaffLive" class="map-box" style="height:265px; margin-bottom:10px;" data-map-kind="staff">
@@ -1351,6 +1360,40 @@
     </button>
   </nav>
 
+  <!-- MODAL SINCRONIZACIÓN EN TIEMPO REAL MULTI-CELULAR -->
+  <div id="modalCloudSync" class="modal-backdrop">
+    <div class="modal-sheet" style="max-width:460px;">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; font-size:16px;">☁️ Sincronización Multi-Celular en Vivo</h3>
+          <div style="font-size:11px; color:var(--text-muted);">Conecta todos los teléfonos en la Elipse en tiempo real</div>
+        </div>
+        <button type="button" class="btn btn-sm" data-close-modal="modalCloudSync">✕</button>
+      </div>
+
+      <div id="cloudStatusBanner" style="padding:9px 11px; border-radius:11px; background:var(--bg-card-2); border:1px solid var(--border-color); font-size:12px; font-weight:700; margin-bottom:10px;">
+        Estado actual: Modo Local (solo en este teléfono).
+      </div>
+
+      <div style="margin-bottom:8px;">
+        <label style="font-size:11px; font-weight:700; color:var(--text-muted);">URL FIREBASE REALTIME DATABASE (.firebaseio.com)</label>
+        <input type="url" id="inputFirebaseUrl" placeholder="https://tu-proyecto-default-rtdb.firebaseio.com" style="margin-top:4px;" />
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <label style="font-size:11px; font-weight:700; color:var(--text-muted);">CÓDIGO DEL EVENTO / TURNO (TODOS USAN EL MISMO)</label>
+        <input type="text" id="inputEventRoom" value="santander-arena-hoy" placeholder="ej: concierto-viernes" style="margin-top:4px;" />
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
+        <button type="button" class="btn btn-ok" data-action="connect-firebase">🔗 Conectar en Vivo</button>
+        <button type="button" class="btn btn-primary" data-action="share-sync-link">📲 Compartir Enlace Equipo</button>
+      </div>
+
+      <button type="button" class="btn btn-sm btn-block" data-action="disconnect-firebase">Desconectar Nube (Volver a Local)</button>
+    </div>
+  </div>
+
   <!-- MODAL EMERGENCIA SOS / CONTACTO DIRECTO AMARO -->
   <div id="modalSOS" class="modal-backdrop">
     <div class="modal-sheet" style="max-width:420px;">
@@ -1420,10 +1463,10 @@
         <button type="button" class="btn btn-sm" data-close-modal="modalManual">✕</button>
       </div>
       <ul style="font-size:13px; line-height:1.5; padding-left:18px; color:var(--text-main);">
-        <li><strong>Registrar:</strong> Guarda patente, sector, daño previo y pin satelital en la Elipse del Parque O'Higgins.</li>
+        <li><strong>Registrar:</strong> Guarda patente, sector, daño previo y pin satelital con división visual Norte (Tupper) y Sur (Viel).</li>
         <li><strong>Buscar:</strong> Busca por patente o por hora aproximada de llegada (<code>±15m / ±30m / ±60m</code>) resaltando en ámbar en el mapa.</li>
-        <li><strong>Ingresos:</strong> Muestra en tiempo real <code>Ingresados / Faltan</code>. Con PIN <strong>2026</strong> desbloquea cajas y filas dobles editables por evento.</li>
-        <li><strong>Personal:</strong> GPS automático continuo, llamada/WhatsApp a supervisores y radar con punto rojo vivo en modo Supervisor.</li>
+        <li><strong>Multi-Celular (☁️):</strong> Conecta una URL de Firebase y toca <strong>Compartir Enlace Equipo</strong> para que todos guarden y vean los datos en tiempo real.</li>
+        <li><strong>Personal:</strong> GPS automático continuo, llamada/WhatsApp a supervisores y radar con punto rojo vivo en modo Supervisor (PIN <strong>2026</strong>).</li>
       </ul>
     </div>
   </div>
@@ -1461,8 +1504,12 @@
         </label>
       </div>
 
-      <button type="button" id="btnToggleSupMode" class="btn btn-primary btn-block" style="margin-bottom:12px;" data-action="role-trigger">
+      <button type="button" id="btnToggleSupMode" class="btn btn-primary btn-block" style="margin-bottom:8px;" data-action="role-trigger">
         👑 Activar Modo Supervisor (PIN)
+      </button>
+
+      <button type="button" class="btn btn-ok btn-block" style="margin-bottom:12px;" data-open-modal="modalCloudSync">
+        ☁️ Configurar Tiempo Real Multi-Celular
       </button>
 
       <div class="sup-only">
@@ -1484,8 +1531,26 @@
   </div>
 
   <script>
-    // COORDENADAS CENTRALES ELIPSE DEL PARQUE O'HIGGINS / SANTANDER ARENA
+    // COORDENADAS CENTRALES Y POLÍGONOS EXACTOS DE LA ELIPSE DEL PARQUE O'HIGGINS / SANTANDER ARENA
     const ELIPSE_CENTER = [-33.4628, -70.6608];
+
+    // Rectángulo Azul Celeste: Lado Norte / Tupper
+    const NORTH_BOUNDS = [
+      [-33.4608, -70.66155],
+      [-33.4628, -70.66005]
+    ];
+
+    // Rectángulo Naranjo: Lado Sur / Viel
+    const SOUTH_BOUNDS = [
+      [-33.4628, -70.66155],
+      [-33.4648, -70.66005]
+    ];
+
+    // Rectángulo Amarillo: Cúpula Santander Arena / Punto Cero / VIP / PMR
+    const VIP_BOUNDS = [
+      [-33.46235, -70.66235],
+      [-33.46325, -70.66155]
+    ];
 
     let state = {
       cupo: 1900,
@@ -1496,8 +1561,8 @@
       cats: { buses: 0, van: 0, motos: 0, pref: 0 },
       vehiculos: [],
       staff: [
-        { id: 1, name: "Joana (Supervisora)", side: "Lado Norte", radio: "R#01", phone: "", lat: -33.4619, lng: -70.6608, isSup: true, live: true },
-        { id: 2, name: "Amaro (Supervisor)", side: "Lado Sur", radio: "R#02", phone: "", lat: -33.4637, lng: -70.6608, isSup: true, live: true }
+        { id: 1, name: "Joana (Supervisora)", side: "Lado Norte", radio: "R#01", phone: "", lat: -33.4618, lng: -70.6608, isSup: true, live: true },
+        { id: 2, name: "Amaro (Supervisor)", side: "Lado Sur", radio: "R#02", phone: "", lat: -33.4638, lng: -70.6608, isSup: true, live: true }
       ],
       selectedSector: "Tupper / Norte",
       filterMode: "ALL",
@@ -1506,15 +1571,20 @@
       theme: "dark",
       contrast: "normal",
       showStaffHeat: true,
-      myDeviceId: null
+      myDeviceId: null,
+      firebaseUrl: "",
+      eventRoom: "santander-arena-hoy",
+      updatedAt: 0
     };
 
-    let mapZooms = { register: 18, search: 18, staff: 18 };
+    let mapZooms = { register: 17, search: 16, staff: 17 };
     let leafletMaps = { register: null, search: null, staff: null };
     let leafletLayers = {
-      regPin: null, regAcc: null,
-      searchHeat: null, searchRoute: null, searchUser: null,
-      staffHeat: null, staffPins: null
+      regPin: null,
+      searchHeat: null,
+      searchRoute: null,
+      staffHeat: null,
+      staffPins: null
     };
     let leafletLoaded = false;
 
@@ -1522,10 +1592,12 @@
     let currentPhotoData = null;
     let pinBuffer = "";
     let gpsWatchId = null;
+    let cloudPollTimer = null;
+    let lastCloudPushTs = 0;
 
     function loadState() {
       try {
-        const saved = localStorage.getItem("santander_arena_v12");
+        const saved = localStorage.getItem("santander_arena_v14");
         if (saved) {
           const parsed = JSON.parse(saved);
           state = {
@@ -1537,18 +1609,201 @@
           };
         }
       } catch (e) {}
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const dbParam = params.get("db");
+        const roomParam = params.get("room");
+        if (dbParam) {
+          state.firebaseUrl = dbParam.trim().replace(/\/+$/, "");
+          if (roomParam) state.eventRoom = roomParam.trim();
+        }
+      } catch (e) {}
+
       if (!state.myDeviceId) {
-        state.myDeviceId = Date.now();
+        state.myDeviceId = Date.now() + Math.floor(Math.random() * 1000);
       }
       if (!state.doblesNorth || state.doblesNorth < 1) state.doblesNorth = 23;
       if (!state.doblesSouth || state.doblesSouth < 1) state.doblesSouth = 23;
+      if (!state.eventRoom) state.eventRoom = "santander-arena-hoy";
+
+      const urlInput = document.getElementById("inputFirebaseUrl");
+      const roomInput = document.getElementById("inputEventRoom");
+      if (urlInput) urlInput.value = state.firebaseUrl || "";
+      if (roomInput) roomInput.value = state.eventRoom || "santander-arena-hoy";
     }
 
-    function saveState() {
+    function saveLocalOnly() {
       try {
-        localStorage.setItem("santander_arena_v12", JSON.stringify(state));
+        localStorage.setItem("santander_arena_v14", JSON.stringify(state));
       } catch (e) {}
+    }
+
+    function saveState(syncToCloud = true) {
+      state.updatedAt = Date.now();
+      saveLocalOnly();
       actualizarUI();
+      if (syncToCloud && state.firebaseUrl) {
+        pushFullStateToCloud();
+      }
+    }
+
+    function updateCloudBadge(status, text) {
+      const chip = document.getElementById("hudCloudBtn");
+      const banner = document.getElementById("cloudStatusBanner");
+      if (chip) {
+        chip.classList.remove("cloud-ok", "cloud-err");
+        if (status === "ok") chip.classList.add("cloud-ok");
+        if (status === "err") chip.classList.add("cloud-err");
+        chip.textContent = text;
+      }
+      if (banner) {
+        if (status === "ok") {
+          banner.textContent = `🟢 Conectado en Tiempo Real · Sala: ${state.eventRoom}`;
+        } else if (status === "err") {
+          banner.textContent = `🔴 Error de red con Firebase (guardando en local hasta recuperar señal)`;
+        } else {
+          banner.textContent = `⚪ Modo Local (solo en este teléfono). Pega la URL de Firebase para sincronizar.`;
+        }
+      }
+    }
+
+    function getCloudEndpoint() {
+      if (!state.firebaseUrl) return null;
+      const base = state.firebaseUrl.trim().replace(/\/+$/, "");
+      const room = encodeURIComponent((state.eventRoom || "santander-arena-hoy").trim());
+      return `${base}/turnos/${room}.json`;
+    }
+
+    function buildSyncPayload() {
+      const slimVehiculos = state.vehiculos.slice(0, 400).map((v, idx) => ({
+        id: v.id,
+        patente: v.patente,
+        modelo: v.modelo || "",
+        sector: v.sector,
+        dano: !!v.dano,
+        danoDesc: v.danoDesc || "",
+        lat: v.lat,
+        lng: v.lng,
+        hora: v.hora || "",
+        photo: idx < 5 ? (v.photo || null) : null
+      }));
+
+      return {
+        cupo: state.cupo,
+        doblesNorth: state.doblesNorth,
+        doblesSouth: state.doblesSouth,
+        cajasViel: state.cajasViel,
+        cajasTupper: state.cajasTupper,
+        cats: state.cats,
+        vehiculos: slimVehiculos,
+        staff: state.staff,
+        updatedAt: state.updatedAt || Date.now()
+      };
+    }
+
+    async function pushFullStateToCloud() {
+      const endpoint = getCloudEndpoint();
+      if (!endpoint) return;
+      try {
+        lastCloudPushTs = Date.now();
+        const res = await fetch(endpoint, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(buildSyncPayload())
+        });
+        if (res.ok) updateCloudBadge("ok", "☁️ VIVO");
+        else updateCloudBadge("err", "☁️ ERR");
+      } catch (e) {
+        updateCloudBadge("err", "☁️ OFF");
+      }
+    }
+
+    async function pushMyStaffLocationOnly() {
+      const base = state.firebaseUrl ? state.firebaseUrl.trim().replace(/\/+$/, "") : "";
+      if (!base) return;
+      const room = encodeURIComponent((state.eventRoom || "santander-arena-hoy").trim());
+      const me = state.staff.find(s => s.id === state.myDeviceId);
+      if (!me) return;
+      try {
+        await fetch(`${base}/turnos/${room}/staffLive/${state.myDeviceId}.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(me)
+        });
+      } catch (e) {}
+    }
+
+    async function pullFromCloud() {
+      const endpoint = getCloudEndpoint();
+      if (!endpoint) return;
+      try {
+        const res = await fetch(endpoint, { cache: "no-store" });
+        if (!res.ok) {
+          updateCloudBadge("err", "☁️ ERR");
+          return;
+        }
+        const remote = await res.json();
+        updateCloudBadge("ok", "☁️ VIVO");
+        if (!remote) {
+          await pushFullStateToCloud();
+          return;
+        }
+
+        const localById = new Map(state.vehiculos.map(v => [v.id, v]));
+        const remoteVehs = Array.isArray(remote.vehiculos) ? remote.vehiculos : [];
+        remoteVehs.forEach(rv => {
+          const existing = localById.get(rv.id);
+          localById.set(rv.id, {
+            ...rv,
+            photo: rv.photo || (existing ? existing.photo : null)
+          });
+        });
+
+        const mergedVehiculos = Array.from(localById.values()).sort((a, b) => b.id - a.id);
+
+        const staffMap = new Map(state.staff.map(s => [s.id, s]));
+        if (Array.isArray(remote.staff)) {
+          remote.staff.forEach(rs => {
+            if (rs.id !== state.myDeviceId) staffMap.set(rs.id, rs);
+          });
+        }
+        if (remote.staffLive && typeof remote.staffLive === "object") {
+          Object.values(remote.staffLive).forEach(ls => {
+            if (ls && ls.id && ls.id !== state.myDeviceId) staffMap.set(ls.id, ls);
+          });
+        }
+
+        if ((remote.updatedAt || 0) > lastCloudPushTs) {
+          if (typeof remote.cupo === "number") state.cupo = remote.cupo;
+          if (typeof remote.doblesNorth === "number") state.doblesNorth = remote.doblesNorth;
+          if (typeof remote.doblesSouth === "number") state.doblesSouth = remote.doblesSouth;
+          if (typeof remote.cajasViel === "number") state.cajasViel = remote.cajasViel;
+          if (typeof remote.cajasTupper === "number") state.cajasTupper = remote.cajasTupper;
+          if (remote.cats) state.cats = { ...state.cats, ...remote.cats };
+        }
+
+        state.vehiculos = mergedVehiculos;
+        state.staff = Array.from(staffMap.values());
+        saveLocalOnly();
+        actualizarUI();
+      } catch (e) {
+        updateCloudBadge("err", "☁️ OFF");
+      }
+    }
+
+    function startCloudSyncLoop() {
+      if (cloudPollTimer) {
+        clearInterval(cloudPollTimer);
+        cloudPollTimer = null;
+      }
+      if (!state.firebaseUrl) {
+        updateCloudBadge("", "☁️ LOCAL");
+        return;
+      }
+      updateCloudBadge("ok", "☁️ VIVO");
+      pullFromCloud();
+      cloudPollTimer = setInterval(pullFromCloud, 2500);
     }
 
     function isSupervisor() {
@@ -1653,14 +1908,14 @@
 
     // CONVERSIÓN GEOGRÁFICA LOCAL SOBRE LA ELIPSE DEL PARQUE O'HIGGINS
     function latLngToPoint(lat, lng, w, h, centerLat, centerLng, zoom) {
-      const scale = Math.pow(2, zoom - 18) * 185000;
+      const scale = Math.pow(2, zoom - 17) * 95000;
       const x = w / 2 + (lng - centerLng) * scale * Math.cos(centerLat * Math.PI / 180);
       const y = h / 2 - (lat - centerLat) * scale;
       return { x, y };
     }
 
     function pointToLatLng(x, y, w, h, centerLat, centerLng, zoom) {
-      const scale = Math.pow(2, zoom - 18) * 185000;
+      const scale = Math.pow(2, zoom - 17) * 95000;
       const lng = centerLng + (x - w / 2) / (scale * Math.cos(centerLat * Math.PI / 180));
       const lat = centerLat - (y - h / 2) / scale;
       return { lat, lng };
@@ -1681,59 +1936,66 @@
       ctx.save();
       ctx.scale(dpr, dpr);
 
-      const zoom = mapZooms[kind] || 18;
+      const zoom = mapZooms[kind] || 17;
       const focusCoords = kind === "register"
         ? state.regCoords
-        : kind === "search"
-        ? ELIPSE_CENTER
-        : (state.liveCoords.lat ? state.liveCoords : ELIPSE_CENTER);
+        : { lat: ELIPSE_CENTER[0], lng: ELIPSE_CENTER[1] };
 
-      // Fondo verde parque + explanada de maicillo de la Elipse
-      ctx.fillStyle = "#1b2e22";
+      // Fondo verde Parque O'Higgins + pista de maicillo de la Elipse
+      ctx.fillStyle = "#192d20";
       ctx.fillRect(0, 0, w, h);
 
       const cElipse = latLngToPoint(ELIPSE_CENTER[0], ELIPSE_CENTER[1], w, h, focusCoords.lat, focusCoords.lng, zoom);
-      const rx = Math.max(55, 86 * Math.pow(2, zoom - 18));
-      const ry = Math.max(95, 148 * Math.pow(2, zoom - 18));
+      const rx = Math.max(46, 56 * Math.pow(2, zoom - 17));
+      const ry = Math.max(85, 112 * Math.pow(2, zoom - 17));
 
-      // Grilla de filas de estacionamiento en la Elipse
-      ctx.save();
       ctx.beginPath();
-      ctx.ellipse(cElipse.x, cElipse.y, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fillStyle = "#3c352c";
+      ctx.ellipse(cElipse.x, cElipse.y, rx * 1.15, ry * 1.06, 0, 0, Math.PI * 2);
+      ctx.fillStyle = "#3f382f";
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = "#e5dec9";
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = "rgba(255,255,255,0.45)";
       ctx.stroke();
-      ctx.clip();
 
-      // Mitad Norte (Tupper) vs Mitad Sur (Viel)
-      ctx.fillStyle = "rgba(56, 189, 248, 0.14)";
-      ctx.fillRect(cElipse.x - rx, cElipse.y - ry, rx * 2, ry);
-      ctx.fillStyle = "rgba(251, 146, 60, 0.14)";
-      ctx.fillRect(cElipse.x - rx, cElipse.y, rx * 2, ry);
+      // RECTÁNGULO AZUL CELESTE: LADO NORTE / TUPPER
+      const nTL = latLngToPoint(NORTH_BOUNDS[0][0], NORTH_BOUNDS[0][1], w, h, focusCoords.lat, focusCoords.lng, zoom);
+      const nBR = latLngToPoint(NORTH_BOUNDS[1][0], NORTH_BOUNDS[1][1], w, h, focusCoords.lat, focusCoords.lng, zoom);
+      ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+      ctx.fillRect(nTL.x, nTL.y, nBR.x - nTL.x, nBR.y - nTL.y);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#38bdf8";
+      ctx.strokeRect(nTL.x, nTL.y, nBR.x - nTL.x, nBR.y - nTL.y);
 
-      ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
-      ctx.lineWidth = 1;
-      for (let y = cElipse.y - ry + 12; y < cElipse.y + ry; y += 14) {
-        ctx.beginPath();
-        ctx.moveTo(cElipse.x - rx, y);
-        ctx.lineTo(cElipse.x + rx, y);
-        ctx.stroke();
-      }
-      ctx.restore();
+      // RECTÁNGULO NARANJO: LADO SUR / VIEL
+      const sTL = latLngToPoint(SOUTH_BOUNDS[0][0], SOUTH_BOUNDS[0][1], w, h, focusCoords.lat, focusCoords.lng, zoom);
+      const sBR = latLngToPoint(SOUTH_BOUNDS[1][0], SOUTH_BOUNDS[1][1], w, h, focusCoords.lat, focusCoords.lng, zoom);
+      ctx.fillStyle = "rgba(251, 146, 60, 0.22)";
+      ctx.fillRect(sTL.x, sTL.y, sBR.x - sTL.x, sBR.y - sTL.y);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#fb923c";
+      ctx.strokeRect(sTL.x, sTL.y, sBR.x - sTL.x, sBR.y - sTL.y);
 
-      ctx.fillStyle = "rgba(255,255,255,0.88)";
-      ctx.font = "bold 10px sans-serif";
+      // RECTÁNGULO AMARILLO: SANTANDER ARENA / VIP / PMR
+      const vTL = latLngToPoint(VIP_BOUNDS[0][0], VIP_BOUNDS[0][1], w, h, focusCoords.lat, focusCoords.lng, zoom);
+      const vBR = latLngToPoint(VIP_BOUNDS[1][0], VIP_BOUNDS[1][1], w, h, focusCoords.lat, focusCoords.lng, zoom);
+      ctx.fillStyle = "rgba(250, 204, 21, 0.26)";
+      ctx.fillRect(vTL.x, vTL.y, vBR.x - vTL.x, vBR.y - vTL.y);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#facc15";
+      ctx.strokeRect(vTL.x, vTL.y, vBR.x - vTL.x, vBR.y - vTL.y);
+
+      // Etiquetas claras dentro de los rectángulos
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 9px sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`NORTE · TUPPER (${state.doblesNorth} dobles)`, cElipse.x, cElipse.y - ry * 0.52);
-      ctx.fillText(`SUR · VIEL (${state.doblesSouth} dobles)`, cElipse.x, cElipse.y + ry * 0.58);
+      ctx.fillText("NORTE · TUPPER", (nTL.x + nBR.x) / 2, (nTL.y + nBR.y) / 2 + 3);
+      ctx.fillText("SUR · VIEL", (sTL.x + sBR.x) / 2, (sTL.y + sBR.y) / 2 + 3);
 
-      // Anillo de precisión GPS si está disponible
+      // Anillo de precisión GPS si está activo
       if (state.liveCoords.acc && state.liveCoords.lat) {
         const uPt = latLngToPoint(state.liveCoords.lat, state.liveCoords.lng, w, h, focusCoords.lat, focusCoords.lng, zoom);
-        const pxPerMeter = (Math.pow(2, zoom - 18) * 185000) / 111320;
-        const rAcc = Math.max(8, Math.min(80, state.liveCoords.acc * pxPerMeter));
+        const pxPerMeter = (Math.pow(2, zoom - 17) * 95000) / 111320;
+        const rAcc = Math.max(8, Math.min(70, state.liveCoords.acc * pxPerMeter));
         ctx.beginPath();
         ctx.arc(uPt.x, uPt.y, rAcc, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(16, 185, 129, 0.18)";
@@ -1763,7 +2025,7 @@
           ctx.beginPath();
           ctx.arc(pt.x, pt.y, isMatch ? 11 : 7, 0, Math.PI * 2);
           ctx.fillStyle = col;
-          ctx.globalAlpha = 0.85;
+          ctx.globalAlpha = 0.9;
           ctx.fill();
           ctx.globalAlpha = 1;
           ctx.lineWidth = isMatch ? 3 : 1.5;
@@ -1777,7 +2039,7 @@
           const pt = latLngToPoint(s.lat, s.lng, w, h, focusCoords.lat, focusCoords.lng, zoom);
           if (state.showStaffHeat) {
             ctx.beginPath();
-            ctx.arc(pt.x, pt.y, 26, 0, Math.PI * 2);
+            ctx.arc(pt.x, pt.y, 24, 0, Math.PI * 2);
             ctx.fillStyle = "rgba(239, 68, 68, 0.28)";
             ctx.fill();
           }
@@ -1801,6 +2063,36 @@
       ctx.restore();
     }
 
+    function addZoneRectanglesToLeaflet(mapObj) {
+      if (!window.L || !mapObj) return;
+      // Rectángulo Azul Norte / Tupper
+      L.rectangle(NORTH_BOUNDS, {
+        color: "#38bdf8",
+        weight: 2.5,
+        fillColor: "#38bdf8",
+        fillOpacity: 0.16,
+        interactive: false
+      }).addTo(mapObj);
+
+      // Rectángulo Naranjo Sur / Viel
+      L.rectangle(SOUTH_BOUNDS, {
+        color: "#fb923c",
+        weight: 2.5,
+        fillColor: "#fb923c",
+        fillOpacity: 0.16,
+        interactive: false
+      }).addTo(mapObj);
+
+      // Rectángulo Amarillo Punto Cero / VIP / PMR
+      L.rectangle(VIP_BOUNDS, {
+        color: "#facc15",
+        weight: 2.5,
+        fillColor: "#facc15",
+        fillOpacity: 0.22,
+        interactive: false
+      }).addTo(mapObj);
+    }
+
     function syncLeafletMaps() {
       if (!leafletLoaded || !window.L) return;
 
@@ -1808,6 +2100,7 @@
       if (!leafletMaps.register) {
         leafletMaps.register = L.map("leafletRegister", { zoomControl: false, attributionControl: false }).setView(regPt, mapZooms.register);
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20 }).addTo(leafletMaps.register);
+        addZoneRectanglesToLeaflet(leafletMaps.register);
         leafletLayers.regPin = L.circleMarker(regPt, { radius: 8, color: "#fff", fillColor: "#ef4444", fillOpacity: 1, weight: 2.5 }).addTo(leafletMaps.register);
         leafletMaps.register.on("click", (e) => {
           state.regCoords = { lat: e.latlng.lat, lng: e.latlng.lng };
@@ -1823,6 +2116,7 @@
       if (!leafletMaps.search) {
         leafletMaps.search = L.map("leafletSearch", { zoomControl: false, attributionControl: false }).setView(ELIPSE_CENTER, mapZooms.search);
         L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20 }).addTo(leafletMaps.search);
+        addZoneRectanglesToLeaflet(leafletMaps.search);
         leafletLayers.searchHeat = L.layerGroup().addTo(leafletMaps.search);
         leafletLayers.searchRoute = L.layerGroup().addTo(leafletMaps.search);
       } else {
@@ -1834,7 +2128,7 @@
           state.vehiculos.forEach(v => {
             const isMatch = matchedIds.has(v.id);
             const col = v.dano ? "#ef4444" : isMatch ? "#f59e0b" : v.sector.includes("Norte") ? "#38bdf8" : "#fb923c";
-            L.circleMarker([v.lat, v.lng], { radius: isMatch ? 10 : 7, color: "#fff", fillColor: col, fillOpacity: 0.9, weight: 2 })
+            L.circleMarker([v.lat, v.lng], { radius: isMatch ? 10 : 7, color: "#fff", fillColor: col, fillOpacity: 0.92, weight: 2 })
               .bindPopup(`<strong>${v.patente}</strong> · ${v.hora}`)
               .addTo(leafletLayers.searchHeat);
           });
@@ -1842,13 +2136,14 @@
       }
 
       if (isSupervisor()) {
-        const sCenter = state.liveCoords.lat ? [state.liveCoords.lat, state.liveCoords.lng] : ELIPSE_CENTER;
         if (!leafletMaps.staff) {
-          leafletMaps.staff = L.map("leafletStaff", { zoomControl: false, attributionControl: false }).setView(sCenter, mapZooms.staff);
+          leafletMaps.staff = L.map("leafletStaff", { zoomControl: false, attributionControl: false }).setView(ELIPSE_CENTER, mapZooms.staff);
           L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 20 }).addTo(leafletMaps.staff);
+          addZoneRectanglesToLeaflet(leafletMaps.staff);
           leafletLayers.staffHeat = L.layerGroup().addTo(leafletMaps.staff);
           leafletLayers.staffPins = L.layerGroup().addTo(leafletMaps.staff);
         } else {
+          leafletMaps.staff.setZoom(mapZooms.staff, { animate: false });
           leafletMaps.staff.invalidateSize();
         }
         if (leafletLayers.staffHeat && leafletLayers.staffPins) {
@@ -1929,6 +2224,8 @@
           if (forceCenter && leafletMaps.register) {
             leafletMaps.register.setView([latitude, longitude], mapZooms.register);
           }
+
+          pushMyStaffLocationOnly();
           renderAllMaps();
           renderPersonalTab();
         },
@@ -1967,7 +2264,7 @@
       canvas.height = video.videoHeight || 720;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.72);
       currentPhotoData = dataUrl;
       const img = document.getElementById("photoPreview");
       img.src = dataUrl;
@@ -1991,11 +2288,22 @@
 
       const reader = new FileReader();
       reader.onload = (e) => {
-        currentPhotoData = e.target.result;
-        const img = document.getElementById("photoPreview");
-        img.src = currentPhotoData;
-        img.style.display = "block";
-        ejecutarOCR(currentPhotoData);
+        const imgObj = new Image();
+        imgObj.onload = () => {
+          const canvas = document.getElementById("workCanvas");
+          const maxW = 900;
+          const scale = imgObj.width > maxW ? (maxW / imgObj.width) : 1;
+          canvas.width = Math.round(imgObj.width * scale);
+          canvas.height = Math.round(imgObj.height * scale);
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(imgObj, 0, 0, canvas.width, canvas.height);
+          currentPhotoData = canvas.toDataURL("image/jpeg", 0.72);
+          const img = document.getElementById("photoPreview");
+          img.src = currentPhotoData;
+          img.style.display = "block";
+          ejecutarOCR(currentPhotoData);
+        };
+        imgObj.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
@@ -2040,7 +2348,7 @@
           const fecha = new Date().toLocaleString("es-CL");
           ctx.fillText(`ACTA DAÑO PREVIO · SANTANDER ARENA · ${patente}`, 14, img.height - barH * 0.56);
           ctx.fillText(`${sector} | ${fecha} | ${desc || "Con observación"}`, 14, img.height - barH * 0.18);
-          resolve(canvas.toDataURL("image/jpeg", 0.85));
+          resolve(canvas.toDataURL("image/jpeg", 0.75));
         };
         img.src = base64;
       });
@@ -2084,9 +2392,9 @@
       document.getElementById("photoPreview").style.display = "none";
       currentPhotoData = null;
 
-      saveState();
+      saveState(true);
       const status = document.getElementById("ocrStatus");
-      status.textContent = `✅ ${patente} guardado`;
+      status.textContent = state.firebaseUrl ? `✅ ${patente} guardado y sincronizado` : `✅ ${patente} guardado`;
       setTimeout(() => { status.textContent = "Listo"; }, 2200);
     }
 
@@ -2315,7 +2623,7 @@
       const nuevoTel = prompt("Teléfono para llamadas/WhatsApp (ej: +56912345678):", person.phone || "");
       if (nuevoTel !== null) person.phone = nuevoTel.trim();
 
-      saveState();
+      saveState(true);
       renderPersonalTab();
     }
 
@@ -2460,7 +2768,7 @@ Mapa: ${mapsUrl}`);
       if (zoomBtn) {
         const kind = zoomBtn.getAttribute("data-map-zoom");
         const delta = Number(zoomBtn.getAttribute("data-delta") || 0);
-        mapZooms[kind] = Math.max(15, Math.min(20, (mapZooms[kind] || 18) + delta));
+        mapZooms[kind] = Math.max(15, Math.min(20, (mapZooms[kind] || 17) + delta));
         renderAllMaps();
         return;
       }
@@ -2515,7 +2823,7 @@ Mapa: ${mapsUrl}`);
       if (cupoBtn) {
         state.cupo = Number(cupoBtn.getAttribute("data-cupo")) || 1900;
         document.getElementById("inputCupoManual").value = state.cupo;
-        saveState();
+        saveState(true);
         return;
       }
 
@@ -2525,7 +2833,7 @@ Mapa: ${mapsUrl}`);
         const delta = Number(cajaBtn.getAttribute("data-delta"));
         if (lado === "viel") state.cajasViel = Math.max(0, state.cajasViel + delta);
         if (lado === "tupper") state.cajasTupper = Math.max(0, state.cajasTupper + delta);
-        saveState();
+        saveState(true);
         return;
       }
 
@@ -2541,7 +2849,7 @@ Mapa: ${mapsUrl}`);
           if (!isNaN(v) && v >= 0) state.cajasTupper = v;
           document.getElementById("manualCajasTupper").value = "";
         }
-        saveState();
+        saveState(true);
         return;
       }
 
@@ -2551,7 +2859,7 @@ Mapa: ${mapsUrl}`);
         const delta = Number(doblesDeltaBtn.getAttribute("data-delta"));
         if (side === "north") state.doblesNorth = Math.max(1, (state.doblesNorth || 23) + delta);
         if (side === "south") state.doblesSouth = Math.max(1, (state.doblesSouth || 23) + delta);
-        saveState();
+        saveState(true);
         return;
       }
 
@@ -2560,7 +2868,7 @@ Mapa: ${mapsUrl}`);
         const cat = catBtn.getAttribute("data-cat");
         const delta = Number(catBtn.getAttribute("data-delta"));
         state.cats[cat] = Math.max(0, (state.cats[cat] || 0) + delta);
-        saveState();
+        saveState(true);
         return;
       }
 
@@ -2580,7 +2888,7 @@ Mapa: ${mapsUrl}`);
       if (delStaffBtn) {
         const id = Number(delStaffBtn.getAttribute("data-del-staff"));
         state.staff = state.staff.filter(s => s.id !== id);
-        saveState();
+        saveState(true);
         renderPersonalTab();
         return;
       }
@@ -2596,6 +2904,33 @@ Mapa: ${mapsUrl}`);
         else if (act === "capture-frame") captureFrame();
         else if (act === "gps-register") startContinuousGPS(true);
         else if (act === "save-vehicle") guardarVehiculo();
+        else if (act === "connect-firebase") {
+          const url = (document.getElementById("inputFirebaseUrl").value || "").trim().replace(/\/+$/, "");
+          const room = (document.getElementById("inputEventRoom").value || "santander-arena-hoy").trim();
+          if (!url || !url.startsWith("http")) {
+            return alert("Ingresa una URL válida de Firebase Realtime Database (ej: https://tu-app-default-rtdb.firebaseio.com)");
+          }
+          state.firebaseUrl = url;
+          state.eventRoom = room || "santander-arena-hoy";
+          saveState(true);
+          startCloudSyncLoop();
+          alert("✅ Conectado en tiempo real. Ahora comparte el enlace con el equipo.");
+        }
+        else if (act === "share-sync-link") {
+          const baseUrl = window.location.origin + window.location.pathname;
+          const fullUrl = state.firebaseUrl
+            ? `${baseUrl}?db=${encodeURIComponent(state.firebaseUrl)}&room=${encodeURIComponent(state.eventRoom || "santander-arena-hoy")}`
+            : baseUrl;
+          const msg = `📡 *SANTANDER ARENA — CONTROL OPERATIVO EN VIVO*
+Abre este enlace en tu teléfono para registrar y ver ingresos en tiempo real:
+${fullUrl}`;
+          window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+        }
+        else if (act === "disconnect-firebase") {
+          state.firebaseUrl = "";
+          saveLocalOnly();
+          startCloudSyncLoop();
+        }
         else if (act === "filter-danos") {
           switchTab("tabBuscar");
           const chip = document.querySelector('.filter-chip[data-filter="DANOS"]');
@@ -2626,14 +2961,14 @@ Mapa: ${mapsUrl}`);
             state.cajasViel = 0;
             state.cajasTupper = 0;
             state.cats = { buses: 0, van: 0, motos: 0, pref: 0 };
-            saveState();
+            saveState(true);
           }
         }
         else if (act === "apply-cupo") {
           const val = parseInt(document.getElementById("inputCupoManual").value, 10);
           if (val > 0) {
             state.cupo = val;
-            saveState();
+            saveState(true);
           }
         }
         else if (act === "apply-dobles-global") {
@@ -2641,7 +2976,7 @@ Mapa: ${mapsUrl}`);
           if (val > 0) {
             state.doblesNorth = val;
             state.doblesSouth = val;
-            saveState();
+            saveState(true);
           }
         }
         else if (act === "apply-dobles-north") {
@@ -2649,7 +2984,7 @@ Mapa: ${mapsUrl}`);
           if (val > 0) {
             state.doblesNorth = val;
             document.getElementById("inputDoblesNorth").value = "";
-            saveState();
+            saveState(true);
           }
         }
         else if (act === "apply-dobles-south") {
@@ -2657,7 +2992,7 @@ Mapa: ${mapsUrl}`);
           if (val > 0) {
             state.doblesSouth = val;
             document.getElementById("inputDoblesSouth").value = "";
-            saveState();
+            saveState(true);
           }
         }
         else if (act === "report-wa") reportarWhatsApp();
@@ -2667,8 +3002,8 @@ Mapa: ${mapsUrl}`);
           document.getElementById("sweepCounter").textContent = "0 marcados";
         }
         else if (act === "center-staff-elipse") {
-          mapZooms.staff = 18;
-          if (leafletMaps.staff) leafletMaps.staff.setView(ELIPSE_CENTER, 18);
+          mapZooms.staff = 17;
+          if (leafletMaps.staff) leafletMaps.staff.setView(ELIPSE_CENTER, 17);
           renderAllMaps();
         }
         else if (act === "toggle-staff-heat") {
@@ -2682,12 +3017,12 @@ Mapa: ${mapsUrl}`);
           const radio = (document.getElementById("staffRadio").value || "R#03").trim();
           const side = document.getElementById("staffSide").value;
           const phone = (document.getElementById("staffPhone").value || "").trim();
-          const offsetLat = side === "Lado Norte" ? -33.4621 : side === "Lado Sur" ? -33.4635 : -33.4628;
+          const offsetLat = side === "Lado Norte" ? -33.4618 : side === "Lado Sur" ? -33.4638 : -33.4628;
           const offsetLng = -70.6608 + (Math.random() - 0.5) * 0.0008;
           state.staff.push({ id: Date.now(), name, side, radio, phone, lat: offsetLat, lng: offsetLng, isSup: false, live: true });
           document.getElementById("staffName").value = "";
           document.getElementById("staffPhone").value = "";
-          saveState();
+          saveState(true);
           renderPersonalTab();
         }
         else if (act === "send-sos-gps") sendSOSWithGPS();
@@ -2696,7 +3031,7 @@ Mapa: ${mapsUrl}`);
           if (pA) {
             state.staff.forEach(s => { if (s.id === 2) s.phone = pA; });
             document.getElementById("sosEditAmaroPhone").value = "";
-            saveState();
+            saveState(true);
             renderPersonalTab();
           }
         }
@@ -2715,7 +3050,7 @@ Mapa: ${mapsUrl}`);
             if (s.id === 1 && pJ) s.phone = pJ;
             if (s.id === 2 && pA) s.phone = pA;
           });
-          saveState();
+          saveState(true);
           renderPersonalTab();
           alert("✅ Teléfonos guardados.");
         }
@@ -2774,13 +3109,13 @@ Mapa: ${mapsUrl}`);
     document.getElementById("chkLightMode").addEventListener("change", (e) => {
       state.theme = e.target.checked ? "light" : "dark";
       applyVisualSettings();
-      saveState();
+      saveLocalOnly();
     });
 
     document.getElementById("chkHighContrast").addEventListener("change", (e) => {
       state.contrast = e.target.checked ? "high" : "normal";
       applyVisualSettings();
-      saveState();
+      saveLocalOnly();
     });
 
     document.getElementById("sweepFileInput").addEventListener("change", (e) => {
@@ -2825,7 +3160,7 @@ Mapa: ${mapsUrl}`);
             data.vehiculos.forEach(v => {
               if (!existingIds.has(v.id)) state.vehiculos.push(v);
             });
-            saveState();
+            saveState(true);
             alert("✅ Registros fusionados correctamente.");
           }
         } catch (err) {
@@ -2845,7 +3180,7 @@ Mapa: ${mapsUrl}`);
           const mayor = Math.max(...nums.map(Number));
           if (confirm(`Se detectó el número ${mayor} en la captura. ¿Sumarlo a Cajas Tupper?`)) {
             state.cajasTupper += mayor;
-            saveState();
+            saveState(true);
           }
         } else {
           alert("No se detectaron cifras claras en la captura.");
@@ -2878,13 +3213,14 @@ Mapa: ${mapsUrl}`);
 
     window.addEventListener("resize", () => renderAllMaps());
 
-    // ARRANQUE INMEDIATO + GPS AUTOMÁTICO EN LA ELIPSE
+    // ARRANQUE INMEDIATO + GPS AUTOMÁTICO + NUBE MULTI-CELULAR
     loadState();
     applyVisualSettings();
     applyRoleUI();
     actualizarUI();
     loadExternalAssets();
     startContinuousGPS(false);
+    startCloudSyncLoop();
   </script>
 </body>
 </html>
