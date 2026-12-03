@@ -934,6 +934,31 @@
       border: 3px solid var(--accent);
     }
 
+
+    .ai-fab-btn {
+      position: fixed;
+      right: 14px;
+      bottom: 82px;
+      z-index: 9200;
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #2563eb, #0ea5e9);
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      font-size: 14px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      cursor: pointer;
+    }
+
+    body.mode-cliente .ai-fab-btn {
+      display: none !important;
+    }
+
   </style>
 </head>
 <body class="role-acomodador">
@@ -1124,7 +1149,10 @@
         </div>
 
         <div id="routeBanner" style="display:none; margin-top:8px; padding:9px 10px; border-radius:11px; background:var(--accent-soft); border:1px solid var(--accent-border); font-size:12px; font-weight:700;">
-          <div id="routeBannerText" style="margin-bottom:6px;"></div>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+            <img id="routeBannerPhoto" src="" style="display:none; width:48px; height:48px; object-fit:cover; border-radius:8px; border:1px solid #fff; cursor:pointer; flex-shrink:0;" title="Toca para ampliar foto" />
+            <div id="routeBannerText" style="flex:1;"></div>
+          </div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
             <button type="button" class="btn btn-ok btn-sm" id="btnRouteGenerateQr" data-action="open-active-routed-qr">📱 Generar QR Cliente</button>
             <a id="btnRouteOpenGmaps" href="https://maps.google.com" target="_blank" class="btn btn-primary btn-sm">🗺️ Abrir Google Maps</a>
@@ -1632,6 +1660,38 @@
     </div>
   </div>
 
+  <!-- BOTÓN FLOTANTE IA BÚSQUEDA (PATENTE, COLOR, MODELO, SECTOR, HORA, DAÑO) -->
+  <button type="button" id="aiSearchFab" class="ai-fab-btn op-only" data-open-modal="modalAiSearch" title="IA Buscar Auto por Patente, Color, Sector o Hora">🤖 IA</button>
+
+  <!-- MODAL ASISTENTE IA DE BÚSQUEDA -->
+  <div id="modalAiSearch" class="modal-backdrop">
+    <div class="modal-sheet" style="max-width:460px;">
+      <div class="card-header">
+        <div>
+          <h3 style="margin:0; font-size:16px; color:#38bdf8;">🤖 IA Buscar Vehículo</h3>
+          <div style="font-size:11px; color:var(--text-muted);">Filtra por patente, color, tipo/modelo, sector, poste o hora</div>
+        </div>
+        <button type="button" class="btn btn-sm" data-close-modal="modalAiSearch">✕</button>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 86px; gap:6px; margin-bottom:8px;">
+        <input type="text" id="aiQueryInput" placeholder="Ej: suv gris norte, rojo daño 20:30, kltb..." />
+        <button type="button" class="btn btn-primary btn-sm" data-action="run-ai-search">Buscar</button>
+      </div>
+
+      <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:10px;">
+        <button type="button" class="btn btn-sm" data-ai-chip="gris">Gris</button>
+        <button type="button" class="btn btn-sm" data-ai-chip="blanco">Blanco</button>
+        <button type="button" class="btn btn-sm" data-ai-chip="negro">Negro</button>
+        <button type="button" class="btn btn-sm" data-ai-chip="rojo">Rojo</button>
+        <button type="button" class="btn btn-sm" data-ai-chip="suv">SUV</button>
+        <button type="button" class="btn btn-sm" data-ai-chip="daño">⚠️ Daño</button>
+      </div>
+
+      <div id="aiSearchResults" style="max-height:320px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
   <!-- MODAL CONFIRMACIÓN RÁPIDA (NO BLOQUEADO POR WEBVIEW / IFRAME) -->
   <div id="modalConfirmBox" class="modal-backdrop">
     <div class="modal-sheet" style="max-width:380px;">
@@ -1791,36 +1851,63 @@
       <div class="card-header">
         <div>
           <h3 style="margin:0; font-size:16px;">📋 Validación Estacionamiento</h3>
-          <div id="valOcrSubtitle" style="font-size:11px; color:var(--text-muted);">Quedan = Total del día − Ingresados</div>
+          <div id="valOcrSubtitle" style="font-size:11px; color:var(--text-muted);">Cupos e ingresados por lado (Tupper y Av. Viel)</div>
         </div>
         <button type="button" class="btn btn-sm" data-close-modal="modalValidacionOCR">✕</button>
+      </div>
+
+      <div style="background:var(--bg-card-2); border:1px solid rgba(56,189,248,0.45); border-radius:12px; padding:9px; margin-bottom:8px;">
+        <div style="font-size:11px; font-weight:800; color:var(--north); margin-bottom:6px;">🔵 SECTOR NORTE / AV. TUPPER</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label style="font-size:10px; font-weight:700; color:var(--text-muted);">CUPO TUPPER</label>
+            <input type="number" id="valCapTupperInput" min="0" placeholder="Ej: 950" oninput="recalcValidacionPreview('side')" style="margin-top:3px;" />
+          </div>
+          <div>
+            <label style="font-size:10px; font-weight:700; color:var(--text-muted);">HAN ENTRADO (TUPPER)</label>
+            <input type="number" id="valTupperInput" min="0" placeholder="Ej: 328" oninput="recalcValidacionPreview('side')" style="margin-top:3px;" />
+          </div>
+        </div>
+      </div>
+
+      <div style="background:var(--bg-card-2); border:1px solid rgba(251,146,60,0.45); border-radius:12px; padding:9px; margin-bottom:8px;">
+        <div style="font-size:11px; font-weight:800; color:var(--south); margin-bottom:6px;">🟠 SECTOR SUR / AV. VIEL</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div>
+            <label style="font-size:10px; font-weight:700; color:var(--text-muted);">CUPO AV. VIEL</label>
+            <input type="number" id="valCapVielInput" min="0" placeholder="Ej: 950" oninput="recalcValidacionPreview('side')" style="margin-top:3px;" />
+          </div>
+          <div>
+            <label style="font-size:10px; font-weight:700; color:var(--text-muted);">HAN ENTRADO (VIEL)</label>
+            <input type="number" id="valVielInput" min="0" placeholder="Ej: 210" oninput="recalcValidacionPreview('side')" style="margin-top:3px;" />
+          </div>
+        </div>
       </div>
 
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
         <div>
           <label style="font-size:11px; font-weight:700; color:var(--text-muted);">TOTAL / CAPACIDAD DÍA</label>
-          <input type="number" id="valCapacidadInput" min="1" oninput="recalcValidacionPreview()" style="margin-top:4px;" />
+          <input type="number" id="valCapacidadInput" min="1" oninput="recalcValidacionPreview('total')" style="margin-top:4px;" />
         </div>
         <div>
-          <label style="font-size:11px; font-weight:700; color:var(--text-muted);">INGRESADOS</label>
-          <input type="number" id="valIngresadosInput" min="0" oninput="recalcValidacionPreview()" style="margin-top:4px;" />
+          <label style="font-size:11px; font-weight:700; color:var(--text-muted);">TOTAL HAN ENTRADO</label>
+          <input type="number" id="valIngresadosInput" min="0" oninput="recalcValidacionPreview('total')" style="margin-top:4px;" />
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px;">
-        <div>
-          <label style="font-size:11px; font-weight:700; color:var(--text-muted);">TUPPER (SI SALE)</label>
-          <input type="number" id="valTupperInput" min="0" placeholder="Opcional" style="margin-top:4px;" />
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin-bottom:10px;">
+        <div class="kpi-box" style="padding:7px 4px;">
+          <span>QUEDAN TUPPER</span>
+          <strong id="valQuedanTupperPreview" style="font-size:15px; color:var(--north);">0</strong>
         </div>
-        <div>
-          <label style="font-size:11px; font-weight:700; color:var(--text-muted);">AV VIEL (SI SALE)</label>
-          <input type="number" id="valVielInput" min="0" placeholder="Opcional" style="margin-top:4px;" />
+        <div class="kpi-box" style="padding:7px 4px;">
+          <span>QUEDAN VIEL</span>
+          <strong id="valQuedanVielPreview" style="font-size:15px; color:var(--south);">0</strong>
         </div>
-      </div>
-
-      <div class="kpi-box" style="margin-bottom:10px;">
-        <span>AUTOS QUE QUEDAN (TOTAL − INGRESADOS)</span>
-        <strong id="valQuedanPreview" style="color:var(--ok);">0</strong>
+        <div class="kpi-box" style="padding:7px 4px;">
+          <span>QUEDAN TOTAL</span>
+          <strong id="valQuedanPreview" style="font-size:15px; color:var(--ok);">0</strong>
+        </div>
       </div>
 
       <button type="button" class="btn btn-ok btn-block" data-action="apply-validacion-ocr">✅ Aplicar al Turno</button>
@@ -1975,6 +2062,97 @@
   </div>
 
   <script>
+
+
+    // =========================================================================
+    // BOTÓN FLOTANTE IA DE BÚSQUEDA RÁPIDA (PATENTE, COLOR, MODELO, SECTOR, HORA)
+    // =========================================================================
+    function evaluateAiMatches(rawQuery) {
+      const q = (rawQuery || "").trim().toLowerCase();
+      if (!q) return state.vehiculos.slice(0, 15);
+
+      const timeMatch = q.match(/([01]?\d|2[0-3]):([0-5]\d)/);
+      let targetMins = null;
+      if (timeMatch) {
+        targetMins = parseInt(timeMatch[1], 10) * 60 + parseInt(timeMatch[2], 10);
+      }
+
+      const tokens = q
+        .replace(/([01]?\d|2[0-3]):([0-5]\d)/g, " ")
+        .split(/\s+/)
+        .map(t => t.trim())
+        .filter(Boolean);
+
+      return state.vehiculos
+        .map(v => {
+          let score = 0;
+          const hay = `${v.patente || ""} ${v.modelo || ""} ${v.sector || ""} ${v.refPole || ""} ${v.danoDesc || ""} ${v.dano ? "daño danio choque rayon golpe" : ""}`.toLowerCase();
+
+          tokens.forEach(tok => {
+            if (hay.includes(tok)) score += 2;
+          });
+
+          if (targetMins !== null && v.hora && v.hora.includes(":")) {
+            const [vh, vm] = v.hora.split(":").map(Number);
+            const diff = Math.abs((vh * 60 + vm) - targetMins);
+            if (diff <= 30) score += 3;
+            else if (diff <= 60) score += 1;
+          }
+
+          return { v, score };
+        })
+        .filter(entry => {
+          if (tokens.length > 0 && entry.score === 0) return false;
+          if (targetMins !== null && tokens.length === 0 && entry.score === 0) return false;
+          return true;
+        })
+        .sort((a, b) => b.score - a.score || b.v.id - a.v.id)
+        .map(entry => entry.v);
+    }
+
+    function renderAiSearchResults() {
+      const box = document.getElementById("aiSearchResults");
+      if (!box) return;
+      const q = document.getElementById("aiQueryInput")?.value || "";
+      const matches = evaluateAiMatches(q);
+
+      if (!matches.length) {
+        box.innerHTML = `<div style="padding:14px; text-align:center; color:var(--text-muted); font-size:12px;">Sin coincidencias para "${q}".</div>`;
+        return;
+      }
+
+      box.innerHTML = matches.map(v => `
+        <div class="caja-card" style="padding:8px 10px; display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+          ${v.photo ? `<img src="${v.photo}" data-view-photo="${v.id}" data-photo-idx="-1" style="width:46px; height:46px; object-fit:cover; border-radius:8px; border:1px solid var(--border-color); flex-shrink:0; cursor:pointer;" />` : `<div data-ai-lazy="${v.patente}" data-veh-id="${v.id}" style="width:46px; height:46px; border-radius:8px; background:#000; border:1px solid var(--border-color); display:flex; align-items:center; justify-content:center; flex-shrink:0;">🚘</div>`}
+          <div style="min-width:0; flex:1;">
+            <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+              <span class="plate-tag">${v.patente}</span>
+              <span class="time-tag">🕒 ${v.hora || "--:--"}</span>
+              <span style="font-size:11px; font-weight:700; color:var(--text-muted);">${v.sector}</span>
+            </div>
+            <div style="font-size:12px; color:var(--text-muted); margin-top:3px;">${v.modelo || "Sin color/modelo"}${v.refPole ? " · 💡 " + v.refPole : ""}${v.dano ? " · ⚠️ Daño" : ""}</div>
+          </div>
+          <div style="display:flex; gap:4px; flex-shrink:0;">
+            <button type="button" class="btn btn-primary btn-sm" data-ai-locate="${v.id}">🧭 Mapa</button>
+            <button type="button" class="btn btn-ok btn-sm" data-veh-qr="${v.id}">📱 QR</button>
+          </div>
+        </div>
+      `).join("");
+
+      box.querySelectorAll("[data-ai-lazy]").forEach(async (el) => {
+        const plate = el.getAttribute("data-ai-lazy");
+        const vid = el.getAttribute("data-veh-id");
+        const items = await getAllPhotosForPlate(plate);
+        if (items && items.length && items[0].dataUrl) {
+          const im = document.createElement("img");
+          im.src = items[0].dataUrl;
+          im.style.cssText = "width:46px; height:46px; object-fit:cover; border-radius:8px; border:1px solid var(--border-color); flex-shrink:0; cursor:pointer;";
+          im.setAttribute("data-view-photo", vid);
+          im.setAttribute("data-photo-idx", "-1");
+          el.replaceWith(im);
+        }
+      });
+    }
 
     // =========================================================================
     // MÓDULO 1: BAÚL OFFLINE DE FOTOS EN INDEXEDDB POR PATENTE / VEHÍCULO
@@ -2480,6 +2658,8 @@
 
     let state = {
       cupo: 1900,
+      cupoTupper: 950,
+      cupoViel: 950,
       doblesNorth: 23,
       doblesSouth: 23,
       manualIngresados: null,
@@ -2604,7 +2784,33 @@
     }
 
     function saveLocalOnly() {
-      safeSetStorage("santander_arena_v14", JSON.stringify(state));
+      try {
+        localStorage.setItem("santander_arena_v14", JSON.stringify(state));
+      } catch (e) {
+        try {
+          const compactState = {
+            ...state,
+            vehiculos: (state.vehiculos || []).map((v, idx) => ({
+              ...v,
+              photo: idx < 25 ? v.photo : null,
+              extraPhotos: []
+            }))
+          };
+          localStorage.setItem("santander_arena_v14", JSON.stringify(compactState));
+        } catch (e2) {
+          try {
+            const metaOnlyState = {
+              ...state,
+              vehiculos: (state.vehiculos || []).map(v => ({
+                ...v,
+                photo: null,
+                extraPhotos: []
+              }))
+            };
+            localStorage.setItem("santander_arena_v14", JSON.stringify(metaOnlyState));
+          } catch (e3) {}
+        }
+      }
       saveFixedPolesBackup();
     }
 
@@ -2650,17 +2856,20 @@
         patente: v.patente,
         modelo: v.modelo || "",
         sector: v.sector,
+        refPole: v.refPole || "",
         dano: !!v.dano,
         danoDesc: v.danoDesc || "",
         lat: v.lat,
         lng: v.lng,
         hora: v.hora || "",
-        photo: idx < 45 ? (v.photo || null) : null,
-        extraPhotos: idx < 45 ? (Array.isArray(v.extraPhotos) ? v.extraPhotos.slice(0, 6) : []) : []
+        photo: idx < 120 ? (v.photo || null) : null,
+        extraPhotos: idx < 120 ? (Array.isArray(v.extraPhotos) ? v.extraPhotos.slice(0, 6) : []) : []
       }));
 
       return {
         cupo: state.cupo,
+        cupoTupper: state.cupoTupper,
+        cupoViel: state.cupoViel,
         manualIngresados: state.manualIngresados,
         doblesNorth: state.doblesNorth,
         doblesSouth: state.doblesSouth,
@@ -2734,6 +2943,8 @@
         }
         if ((remote.updatedAt || 0) > lastCloudPushTs && (remote.updatedAt || 0) >= (state.updatedAt || 0)) {
           if (typeof remote.cupo === "number") state.cupo = remote.cupo;
+          if (typeof remote.cupoTupper === "number") state.cupoTupper = remote.cupoTupper;
+          if (typeof remote.cupoViel === "number") state.cupoViel = remote.cupoViel;
           if (remote.manualIngresados === null || typeof remote.manualIngresados === "number") state.manualIngresados = remote.manualIngresados;
           if (typeof remote.doblesNorth === "number") state.doblesNorth = remote.doblesNorth;
           if (typeof remote.doblesSouth === "number") state.doblesSouth = remote.doblesSouth;
@@ -2744,14 +2955,27 @@
 
           const localById = new Map(state.vehiculos.map(v => [v.id, v]));
           const remoteVehs = Array.isArray(remote.vehiculos) ? remote.vehiculos : [];
-          state.vehiculos = remoteVehs.map(rv => {
+          const mergedMap = new Map();
+          remoteVehs.forEach(rv => {
+            if (!rv || !rv.id) return;
             const existing = localById.get(rv.id);
-            return {
+            mergedMap.set(rv.id, {
+              ...(existing || {}),
               ...rv,
+              refPole: rv.refPole || (existing ? existing.refPole : ""),
               photo: rv.photo || (existing ? existing.photo : null),
-              extraPhotos: (Array.isArray(rv.extraPhotos) && rv.extraPhotos.length) ? rv.extraPhotos : (existing && Array.isArray(existing.extraPhotos) ? existing.extraPhotos : [])
-            };
-          }).sort((a, b) => b.id - a.id);
+              extraPhotos: (Array.isArray(rv.extraPhotos) && rv.extraPhotos.length)
+                ? rv.extraPhotos
+                : (existing && Array.isArray(existing.extraPhotos) ? existing.extraPhotos : [])
+            });
+          });
+          // Preserve any local-only vehicles (e.g., if cloud had an older snapshot or was reset externally)
+          localById.forEach((lv, lid) => {
+            if (!mergedMap.has(lid) && lv && lv.patente) {
+              mergedMap.set(lid, lv);
+            }
+          });
+          state.vehiculos = Array.from(mergedMap.values()).sort((a, b) => b.id - a.id);
         }
 
         const staffMap = new Map(state.staff.map(s => [s.id, s]));
@@ -3523,10 +3747,27 @@
       document.getElementById("photoPreview").style.display = "none";
       currentPhotoData = null;
 
+      const savedVeh = state.vehiculos[0];
       saveState(true);
       const status = document.getElementById("ocrStatus");
       status.textContent = state.firebaseUrl ? `✅ ${patente} guardado y sincronizado` : `✅ ${patente} guardado`;
-      setTimeout(() => { status.textContent = "Listo"; }, 2200);
+      setTimeout(() => { status.textContent = "Listo"; }, 2600);
+
+      let postBanner = document.getElementById("regSavedQuickBanner");
+      if (!postBanner) {
+        postBanner = document.createElement("div");
+        postBanner.id = "regSavedQuickBanner";
+        postBanner.style.cssText = "margin-top:10px; padding:10px; border-radius:12px; background:rgba(16,185,129,0.16); border:1px solid rgba(16,185,129,0.55); font-size:12px;";
+        status.closest(".card")?.appendChild(postBanner);
+      }
+      postBanner.style.display = "block";
+      postBanner.innerHTML = `
+        <div style="font-weight:800; color:var(--ok); margin-bottom:6px;">✅ ${savedVeh.patente} guardado en ${savedVeh.sector}${savedVeh.photo ? " (con foto)" : ""}</div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <button type="button" class="btn btn-primary btn-sm" data-ai-locate="${savedVeh.id}">🧭 Ver en Mapa</button>
+          <button type="button" class="btn btn-ok btn-sm" data-veh-qr="${savedVeh.id}">📱 QR Cliente</button>
+        </div>
+      `;
     }
 
     let pendingConfirmCallback = null;
@@ -3543,12 +3784,15 @@
     function openManualValidacionModal() {
       const t = calcularTotales();
       const subEl = document.getElementById("valOcrSubtitle");
-      if (subEl) subEl.textContent = "✍️ Ingreso manual directo (Quedan = Total − Ingresados)";
+      if (subEl) subEl.textContent = "✍️ Ingresa cupo y autos entrados de Tupper y Av. Viel por separado";
+      const defHalf = Math.round((state.cupo || 1900) / 2);
+      document.getElementById("valCapTupperInput").value = (typeof state.cupoTupper === "number" && state.cupoTupper >= 0) ? state.cupoTupper : defHalf;
+      document.getElementById("valCapVielInput").value = (typeof state.cupoViel === "number" && state.cupoViel >= 0) ? state.cupoViel : (state.cupo - defHalf);
       document.getElementById("valCapacidadInput").value = state.cupo;
+      document.getElementById("valTupperInput").value = t.autosTupper;
+      document.getElementById("valVielInput").value = t.autosViel;
       document.getElementById("valIngresadosInput").value = t.ingresos;
-      document.getElementById("valTupperInput").value = t.autosTupper || "";
-      document.getElementById("valVielInput").value = t.autosViel || "";
-      recalcValidacionPreview();
+      recalcValidacionPreview("init");
       openModal("modalValidacionOCR");
     }
 
@@ -3557,7 +3801,7 @@
     function extractPlateFromText(txt) {
       const upper = (txt || "").toUpperCase();
       // Match Chilean / standard plates like KLTB46, TTKW99, FHHB89, PCSB78, etc.
-      const candidates = upper.match(/[A-Z]{2,4}[0-9]{2,4}/g) || [];
+      const candidates = upper.match(/\b[A-Z]{2,4}[0-9]{2,4}\b/g) || [];
       const filtered = candidates.filter(tok => {
         if (/^(VIEL|TUPPER|ARENA|VIP|PMR|AYER|HOY|WA|FOTO|AUTO|LUZ|LUCES|MENSAJE|CAMPO|MARTE)$/.test(tok)) return false;
         return /[A-Z]{2,4}[0-9]{2,4}/.test(tok);
@@ -3566,7 +3810,7 @@
     }
 
     function extractTimeFromText(txt) {
-      const m = (txt || "").match(/([01]?\d|2[0-3]):([0-5]\d)/);
+      const m = (txt || "").match(/\b([01]?\d|2[0-3]):([0-5]\d)\b/);
       if (!m) return "";
       return `${m[1].padStart(2, "0")}:${m[2]}`;
     }
@@ -4033,9 +4277,34 @@ ${lines.join("\n")}`;
       return isNaN(n) ? null : n;
     }
 
-    function recalcValidacionPreview() {
+    function recalcValidacionPreview(source = "total") {
+      const capT = parseInt(document.getElementById("valCapTupperInput")?.value, 10);
+      const capV = parseInt(document.getElementById("valCapVielInput")?.value, 10);
+      const ingT = parseInt(document.getElementById("valTupperInput")?.value, 10);
+      const ingV = parseInt(document.getElementById("valVielInput")?.value, 10);
+
+      if (source === "side") {
+        const validCapT = !isNaN(capT) ? capT : 0;
+        const validCapV = !isNaN(capV) ? capV : 0;
+        if (!isNaN(capT) || !isNaN(capV)) {
+          document.getElementById("valCapacidadInput").value = validCapT + validCapV;
+        }
+        const validIngT = !isNaN(ingT) ? ingT : 0;
+        const validIngV = !isNaN(ingV) ? ingV : 0;
+        if (!isNaN(ingT) || !isNaN(ingV)) {
+          document.getElementById("valIngresadosInput").value = validIngT + validIngV;
+        }
+      }
+
       const cap = parseInt(document.getElementById("valCapacidadInput").value, 10) || 0;
       const ing = parseInt(document.getElementById("valIngresadosInput").value, 10) || 0;
+      const qT = !isNaN(capT) ? Math.max(0, capT - (!isNaN(ingT) ? ingT : 0)) : 0;
+      const qV = !isNaN(capV) ? Math.max(0, capV - (!isNaN(ingV) ? ingV : 0)) : 0;
+
+      const elQT = document.getElementById("valQuedanTupperPreview");
+      const elQV = document.getElementById("valQuedanVielPreview");
+      if (elQT) elQT.textContent = String(qT);
+      if (elQV) elQV.textContent = String(qV);
       document.getElementById("valQuedanPreview").textContent = String(Math.max(0, cap - ing));
     }
 
@@ -4187,11 +4456,14 @@ ${lines.join("\n")}`;
         detectedIng = bestPairIng;
       }
 
+      const halfCap = Math.round((detectedCap || state.cupo) / 2);
+      document.getElementById("valCapTupperInput").value = state.cupoTupper || halfCap;
+      document.getElementById("valCapVielInput").value = state.cupoViel || ((detectedCap || state.cupo) - halfCap);
       document.getElementById("valCapacidadInput").value = detectedCap || state.cupo;
       document.getElementById("valIngresadosInput").value = detectedIng || 0;
       document.getElementById("valTupperInput").value = detectedTupper;
       document.getElementById("valVielInput").value = detectedViel;
-      recalcValidacionPreview();
+      recalcValidacionPreview("init");
 
       if (subEl) {
         subEl.textContent = (detectedCap || detectedIng)
@@ -4285,7 +4557,7 @@ ${lines.join("\n")}`;
         const isTimeMatch = matchedIds.has(v.id);
         return `
           <div class="veh-item ${isTimeMatch ? "time-match" : ""}">
-            ${v.photo ? `<img src="${v.photo}" class="veh-thumb" data-view-photo="${v.id}" data-photo-idx="-1" style="cursor:pointer;" title="Toca para ampliar foto" />` : `<div class="veh-thumb" style="display:flex;align-items:center;justify-content:center;font-size:20px;">🚘</div>`}
+            ${v.photo ? `<img src="${v.photo}" class="veh-thumb" data-view-photo="${v.id}" data-photo-idx="-1" style="cursor:pointer;" title="Toca para ampliar foto" />` : `<div class="veh-thumb" data-lazy-thumb="${v.patente}" data-veh-id="${v.id}" style="display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;" title="Ver fotos del vehículo">🚘</div>`}
             <div class="veh-info">
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <span class="plate-tag">${v.patente}</span>
@@ -4312,6 +4584,23 @@ ${lines.join("\n")}`;
           </div>
         `;
       }).join("");
+
+      container.querySelectorAll("[data-lazy-thumb]").forEach(async (el) => {
+        const plate = el.getAttribute("data-lazy-thumb");
+        const vid = el.getAttribute("data-veh-id");
+        if (!plate) return;
+        const photos = await getAllPhotosForPlate(plate);
+        if (photos && photos.length && photos[0].dataUrl) {
+          const img = document.createElement("img");
+          img.src = photos[0].dataUrl;
+          img.className = "veh-thumb";
+          img.style.cursor = "pointer";
+          img.title = "Toca para ampliar foto";
+          img.setAttribute("data-view-photo", vid);
+          img.setAttribute("data-photo-idx", "-1");
+          el.replaceWith(img);
+        }
+      });
     }
 
     function guiarHaciaVehiculo(id) {
@@ -4334,6 +4623,23 @@ ${lines.join("\n")}`;
 
       if (bannerText) {
         bannerText.textContent = `🧭 ${v.patente} · ${v.sector} (${v.hora || "--:--"})${nearest ? " · 💡 " + nearest : ""}`;
+      }
+      const bannerPhotoEl = document.getElementById("routeBannerPhoto");
+      if (bannerPhotoEl) {
+        bannerPhotoEl.setAttribute("data-view-photo", v.id);
+        bannerPhotoEl.setAttribute("data-photo-idx", "-1");
+        if (v.photo) {
+          bannerPhotoEl.src = v.photo;
+          bannerPhotoEl.style.display = "block";
+        } else {
+          bannerPhotoEl.style.display = "none";
+          getAllPhotosForPlate(v.patente).then(items => {
+            if (items && items.length && items[0].dataUrl && activeRoutedVeh && activeRoutedVeh.id === v.id) {
+              bannerPhotoEl.src = items[0].dataUrl;
+              bannerPhotoEl.style.display = "block";
+            }
+          });
+        }
       }
 
       if (leafletMaps.search && leafletLayers.searchRoute && window.L) {
@@ -4510,7 +4816,7 @@ Mapa: ${mapsUrl}`);
         <div class="sup-doble-pill">
           <div style="display:flex;justify-content:space-between;font-weight:800;color:var(--north);">
             <span>🔵 Norte / Tupper</span>
-            <span>${t.autosTupper} autos</span>
+            <span>${t.autosTupper}${state.cupoTupper ? " / " + state.cupoTupper : ""}</span>
           </div>
           <div style="color:var(--text-muted);margin-top:2px;">Doble: <strong>${nUsed.toFixed(1)}</strong> / ${nMax} filas (${nPct}%)</div>
           <div class="sup-doble-bar"><div class="sup-doble-fill" style="width:${nPct}%;background:var(--north);"></div></div>
@@ -4518,7 +4824,7 @@ Mapa: ${mapsUrl}`);
         <div class="sup-doble-pill">
           <div style="display:flex;justify-content:space-between;font-weight:800;color:var(--south);">
             <span>🟠 Sur / Viel</span>
-            <span>${t.autosViel} autos</span>
+            <span>${t.autosViel}${state.cupoViel ? " / " + state.cupoViel : ""}</span>
           </div>
           <div style="color:var(--text-muted);margin-top:2px;">Doble: <strong>${sUsed.toFixed(1)}</strong> / ${sMax} filas (${sPct}%)</div>
           <div class="sup-doble-bar"><div class="sup-doble-fill" style="width:${sPct}%;background:var(--south);"></div></div>
@@ -4586,7 +4892,29 @@ Mapa: ${mapsUrl}`);
 
       const openMod = e.target.closest("[data-open-modal]");
       if (openMod) {
-        openModal(openMod.getAttribute("data-open-modal"));
+        const mid = openMod.getAttribute("data-open-modal");
+        openModal(mid);
+        if (mid === "modalAiSearch") renderAiSearchResults();
+        return;
+      }
+
+      const aiChip = e.target.closest("[data-ai-chip]");
+      if (aiChip) {
+        const inp = document.getElementById("aiQueryInput");
+        if (inp) {
+          const tok = aiChip.getAttribute("data-ai-chip") || "";
+          inp.value = inp.value ? `${inp.value} ${tok}`.trim() : tok;
+        }
+        renderAiSearchResults();
+        return;
+      }
+
+      const aiLocBtn = e.target.closest("[data-ai-locate]");
+      if (aiLocBtn) {
+        const vid = Number(aiLocBtn.getAttribute("data-ai-locate"));
+        closeModal("modalAiSearch");
+        switchTab("tabBuscar");
+        setTimeout(() => guiarHaciaVehiculo(vid), 120);
         return;
       }
 
@@ -4705,6 +5033,8 @@ Mapa: ${mapsUrl}`);
             document.getElementById("photoViewTitle").textContent = `🚘 ${veh.patente} · ${veh.sector}${labelTag} (${veh.hora || "--:--"})`;
             document.getElementById("photoViewImg").src = targetSrc;
             openModal("modalPhotoView");
+          } else {
+            openVehicleFullGallery(veh.id);
           }
         }
         return;
@@ -4797,6 +5127,7 @@ Mapa: ${mapsUrl}`);
         const act = actionBtn.getAttribute("data-action");
         if (act === "role-trigger") handleRoleTrigger();
         else if (act === "force-gps-refresh") startContinuousGPS(true);
+        else if (act === "run-ai-search") renderAiSearchResults();
         else if (act === "pin-clear") clearPin();
         else if (act === "pin-submit") submitPin();
         else if (act === "toggle-camera") toggleCamera();
@@ -5016,20 +5347,33 @@ ${fullUrl}`;
           }
         }
         else if (act === "apply-validacion-ocr") {
-          const cap = parseInt(document.getElementById("valCapacidadInput").value, 10);
-          const ing = parseInt(document.getElementById("valIngresadosInput").value, 10);
+          const capT = parseInt(document.getElementById("valCapTupperInput")?.value, 10);
+          const capV = parseInt(document.getElementById("valCapVielInput")?.value, 10);
+          let cap = parseInt(document.getElementById("valCapacidadInput").value, 10);
+          const tupperVal = parseInt(document.getElementById("valTupperInput").value, 10);
+          const vielVal = parseInt(document.getElementById("valVielInput").value, 10);
+          let ing = parseInt(document.getElementById("valIngresadosInput").value, 10);
+
+          if (!isNaN(capT) && capT >= 0) state.cupoTupper = capT;
+          if (!isNaN(capV) && capV >= 0) state.cupoViel = capV;
+          if ((!isNaN(capT) || !isNaN(capV)) && (isNaN(cap) || cap <= 0)) {
+            cap = (state.cupoTupper || 0) + (state.cupoViel || 0);
+          }
           if (!isNaN(cap) && cap > 0) {
             state.cupo = cap;
             document.getElementById("inputCupoManual").value = cap;
           }
+
+          const regT = state.vehiculos.filter(v => v.sector === "Tupper / Norte").length;
+          const regV = state.vehiculos.filter(v => v.sector === "Viel / Sur").length;
+          if (!isNaN(tupperVal) && tupperVal >= 0) state.cajasTupper = Math.max(0, tupperVal - regT);
+          if (!isNaN(vielVal) && vielVal >= 0) state.cajasViel = Math.max(0, vielVal - regV);
+
+          if (isNaN(ing) && (!isNaN(tupperVal) || !isNaN(vielVal))) {
+            ing = (!isNaN(tupperVal) ? tupperVal : 0) + (!isNaN(vielVal) ? vielVal : 0);
+          }
           if (!isNaN(ing) && ing >= 0) {
             state.manualIngresados = ing;
-            const tupperVal = parseInt(document.getElementById("valTupperInput").value, 10);
-            const vielVal = parseInt(document.getElementById("valVielInput").value, 10);
-            const regT = state.vehiculos.filter(v => v.sector === "Tupper / Norte").length;
-            const regV = state.vehiculos.filter(v => v.sector === "Viel / Sur").length;
-            if (!isNaN(tupperVal) && tupperVal >= 0) state.cajasTupper = Math.max(0, tupperVal - regT);
-            if (!isNaN(vielVal) && vielVal >= 0) state.cajasViel = Math.max(0, vielVal - regV);
           }
           closeModal("modalValidacionOCR");
           saveState(true);
@@ -5140,9 +5484,26 @@ ${fullUrl}`;
       document.getElementById("danoBox").style.display = e.target.checked ? "block" : "none";
     });
 
+    document.getElementById("aiQueryInput")?.addEventListener("input", () => renderAiSearchResults());
+    document.getElementById("aiQueryInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); renderAiSearchResults(); } });
+
     document.getElementById("searchInput").addEventListener("input", () => {
       renderListaVehiculos();
       renderAllMaps();
+      const q = (document.getElementById("searchInput").value || "").trim().toUpperCase();
+      if (q.length >= 3) {
+        const exact = state.vehiculos.find(v => v.patente === q) || state.vehiculos.find(v => v.patente.includes(q));
+        if (exact) guiarHaciaVehiculo(exact.id);
+      }
+    });
+
+    document.getElementById("searchInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        const q = (document.getElementById("searchInput").value || "").trim().toUpperCase();
+        const exact = state.vehiculos.find(v => v.patente === q) || state.vehiculos.find(v => v.patente.includes(q));
+        if (exact) guiarHaciaVehiculo(exact.id);
+      }
     });
 
     document.getElementById("searchTimeInput").addEventListener("input", () => {
