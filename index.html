@@ -1053,7 +1053,13 @@
           <span id="ocrStatus" style="font-size:11px; color:var(--text-muted);">Listo</span>
         </div>
 
-        <video id="liveVideo" class="cam-preview" autoplay playsinline webkit-playsinline muted></video>
+        <div id="liveVideoWrap" style="position:relative; display:none; margin-bottom:8px; overflow:hidden; border-radius:12px;">
+          <video id="liveVideo" class="cam-preview" style="display:block; margin-bottom:0;" autoplay playsinline webkit-playsinline muted></video>
+          <div id="plateGuideBox" style="position:absolute; left:11%; right:11%; top:33%; bottom:33%; border:3px dashed #f59e0b; border-radius:12px; pointer-events:none; box-shadow:0 0 0 9999px rgba(0,0,0,0.42); transition:border-color 0.2s ease, box-shadow 0.2s ease; display:flex; flex-direction:column; align-items:center; justify-content:space-between; padding:5px;">
+            <span id="plateGuideTopBadge" style="background:rgba(0,0,0,0.82); color:#fbbf24; font-size:10px; font-weight:900; padding:2px 8px; border-radius:999px; letter-spacing:0.03em;">🟡 CENTRA Y NIVELA LA PATENTE</span>
+            <span id="plateGuideLivePreview" style="background:rgba(0,0,0,0.82); color:#ffffff; font-family:monospace; font-size:12px; font-weight:900; padding:2px 8px; border-radius:6px; letter-spacing:0.1em; display:none;"></span>
+          </div>
+        </div>
         <img id="photoPreview" class="cam-preview" alt="Vista previa" />
         <canvas id="workCanvas" style="display:none;"></canvas>
 
@@ -1188,6 +1194,7 @@
           <button type="button" class="btn btn-sm filter-chip" data-filter="Tupper / Norte">Tupper / Norte</button>
           <button type="button" class="btn btn-sm filter-chip" data-filter="Viel / Sur">Viel / Sur</button>
           <button type="button" class="btn btn-sm filter-chip" data-filter="VIP">VIP / PMR</button>
+          <button type="button" class="btn btn-sm" id="btnToggleSearch7d" data-action="toggle-search-7d">📅 +7 Días: OFF</button>
         </div>
 
         <div id="vehiculosList"></div>
@@ -1686,6 +1693,7 @@
         <button type="button" class="btn btn-sm" data-ai-chip="rojo">Rojo</button>
         <button type="button" class="btn btn-sm" data-ai-chip="suv">SUV</button>
         <button type="button" class="btn btn-sm" data-ai-chip="daño">⚠️ Daño</button>
+        <button type="button" class="btn btn-sm" id="btnToggleAi7d" data-action="toggle-ai-7d">📅 +7 Días: OFF</button>
       </div>
 
       <div id="aiSearchResults" style="max-height:320px; overflow-y:auto;"></div>
@@ -2064,12 +2072,63 @@
   <script>
 
 
+
+    // =========================================================================
+    // MÓDULO 5: HISTORIAL SEMANAL AUTOMÁTICO (7 DÍAS) SIN SATURAR LA APP
+    // =========================================================================
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+    function pruneExpiredHistory7d() {
+      if (!Array.isArray(state.historial7d)) state.historial7d = [];
+      const cutoff = Date.now() - SEVEN_DAYS_MS;
+      state.historial7d = state.historial7d
+        .filter(item => (item.archivedAt || item.id || 0) >= cutoff)
+        .slice(0, 800);
+    }
+
+    function archiveCurrentTurnTo7d() {
+      pruneExpiredHistory7d();
+      if (!Array.isArray(state.vehiculos) || !state.vehiculos.length) return;
+      const nowTs = Date.now();
+      const dateStr = new Date().toLocaleDateString("es-CL");
+      const existingIds = new Set(state.historial7d.map(x => x.id));
+      const totalRows = Math.max(1, Number(state.doblesNorth || 23) + Number(state.doblesSouth || 23));
+      const carsPerRow = Math.max(1, (state.cupo || 1900) / totalRows);
+
+      state.vehiculos.forEach((v, idx) => {
+        if (!v || !v.id || existingIds.has(v.id)) return;
+        const estRow = Math.max(1, Math.ceil((state.vehiculos.length - idx) / Math.max(1, carsPerRow / 2)));
+        state.historial7d.unshift({
+          ...v,
+          turnDate: v.turnDate || dateStr,
+          filaApprox: v.filaApprox || `Fila Doble #${estRow}`,
+          archivedAt: nowTs
+        });
+      });
+      pruneExpiredHistory7d();
+    }
+
+    let searchInclude7d = false;
+    let aiInclude7d = false;
+
+    function getSearchableVehicles(include7d) {
+      pruneExpiredHistory7d();
+      const todayList = (state.vehiculos || []).map(v => ({ ...v, isHist7d: false }));
+      if (!include7d) return todayList;
+      const seen = new Set(todayList.map(v => v.id));
+      const pastList = (state.historial7d || [])
+        .filter(v => !seen.has(v.id))
+        .map(v => ({ ...v, isHist7d: true }));
+      return [...todayList, ...pastList];
+    }
+
     // =========================================================================
     // BOTÓN FLOTANTE IA DE BÚSQUEDA RÁPIDA (PATENTE, COLOR, MODELO, SECTOR, HORA)
     // =========================================================================
     function evaluateAiMatches(rawQuery) {
       const q = (rawQuery || "").trim().toLowerCase();
-      if (!q) return state.vehiculos.slice(0, 15);
+      const pool = getSearchableVehicles(aiInclude7d);
+      if (!q) return pool.slice(0, 15);
 
       const timeMatch = q.match(/([01]?\d|2[0-3]):([0-5]\d)/);
       let targetMins = null;
@@ -2083,7 +2142,7 @@
         .map(t => t.trim())
         .filter(Boolean);
 
-      return state.vehiculos
+      return pool
         .map(v => {
           let score = 0;
           const hay = `${v.patente || ""} ${v.modelo || ""} ${v.sector || ""} ${v.refPole || ""} ${v.danoDesc || ""} ${v.dano ? "daño danio choque rayon golpe" : ""}`.toLowerCase();
@@ -2226,7 +2285,7 @@
     }
 
     async function openVehicleFullGallery(vehId) {
-      const veh = state.vehiculos.find(v => v.id === vehId);
+      const veh = state.vehiculos.find(v => v.id === vehId) || (state.historial7d || []).find(v => v.id === vehId);
       if (!veh) return;
       const titleEl = document.getElementById("galleryModalTitle");
       const subEl = document.getElementById("galleryModalSubtitle");
@@ -2667,6 +2726,7 @@
       cajasTupper: 0,
       cats: { buses: 0, van: 0, motos: 0, pref: 0 },
       vehiculos: [],
+      historial7d: [],
       poles: JSON.parse(JSON.stringify(DEFAULT_POLES)),
       staff: [
         { id: 1, name: "Joana (Supervisora)", side: "Lado Norte", radio: "R#01", phone: "", lat: -33.4618, lng: -70.6608, isSup: true, live: true },
@@ -2770,6 +2830,7 @@
       if (!state.doblesNorth || state.doblesNorth < 1) state.doblesNorth = 23;
       if (!state.doblesSouth || state.doblesSouth < 1) state.doblesSouth = 23;
       if (!state.eventRoom) state.eventRoom = "santander-arena-hoy";
+      pruneExpiredHistory7d();
       const fixedPoles = loadFixedPolesBackup();
       if (fixedPoles) {
         state.poles = fixedPoles;
@@ -2793,6 +2854,11 @@
             vehiculos: (state.vehiculos || []).map((v, idx) => ({
               ...v,
               photo: idx < 25 ? v.photo : null,
+              extraPhotos: []
+            })),
+            historial7d: (state.historial7d || []).map((v, idx) => ({
+              ...v,
+              photo: idx < 20 ? v.photo : null,
               extraPhotos: []
             }))
           };
@@ -2877,6 +2943,23 @@
         cajasTupper: state.cajasTupper,
         cats: state.cats,
         vehiculos: slimVehiculos,
+        historial_7d: (state.historial7d || []).slice(0, 300).map((v, idx) => ({
+          id: v.id,
+          patente: v.patente,
+          modelo: v.modelo || "",
+          sector: v.sector,
+          refPole: v.refPole || "",
+          filaApprox: v.filaApprox || "",
+          turnDate: v.turnDate || "",
+          archivedAt: v.archivedAt || v.id || Date.now(),
+          dano: !!v.dano,
+          danoDesc: v.danoDesc || "",
+          lat: v.lat,
+          lng: v.lng,
+          hora: v.hora || "",
+          photo: idx < 90 ? (v.photo || null) : null,
+          extraPhotos: idx < 90 ? (Array.isArray(v.extraPhotos) ? v.extraPhotos.slice(0, 4) : []) : []
+        })),
         poles: state.poles || [],
         staff: state.staff,
         updatedAt: state.updatedAt || Date.now()
@@ -2976,6 +3059,24 @@
             }
           });
           state.vehiculos = Array.from(mergedMap.values()).sort((a, b) => b.id - a.id);
+
+          if (Array.isArray(remote.historial_7d)) {
+            const histMap = new Map((state.historial7d || []).map(h => [h.id, h]));
+            remote.historial_7d.forEach(rh => {
+              if (!rh || !rh.id) return;
+              const ex = histMap.get(rh.id);
+              histMap.set(rh.id, {
+                ...(ex || {}),
+                ...rh,
+                photo: rh.photo || (ex ? ex.photo : null),
+                extraPhotos: (Array.isArray(rh.extraPhotos) && rh.extraPhotos.length)
+                  ? rh.extraPhotos
+                  : (ex && Array.isArray(ex.extraPhotos) ? ex.extraPhotos : [])
+              });
+            });
+            state.historial7d = Array.from(histMap.values()).sort((a, b) => (b.archivedAt || b.id) - (a.archivedAt || a.id));
+            pruneExpiredHistory7d();
+          }
         }
 
         const staffMap = new Map(state.staff.map(s => [s.id, s]));
@@ -3531,15 +3632,17 @@
     // CÁMARA EN VIVO INTEGRADA EN LA APP (SIN ABRIR APLICACIÓN EXTERNA)
     async function toggleCamera() {
       const video = document.getElementById("liveVideo");
+      const videoWrap = document.getElementById("liveVideoWrap");
       const btnSnap = document.getElementById("btnSnap");
       const status = document.getElementById("ocrStatus");
       const preview = document.getElementById("photoPreview");
 
       if (mediaStream) {
+        stopPlateGuideLoop();
         mediaStream.getTracks().forEach(t => t.stop());
         mediaStream = null;
         video.srcObject = null;
-        video.style.display = "none";
+        if (videoWrap) videoWrap.style.display = "none";
         btnSnap.style.display = "none";
         status.textContent = "Listo";
         return;
@@ -3579,7 +3682,7 @@
         video.setAttribute("webkit-playsinline", "true");
         video.muted = true;
         video.srcObject = stream;
-        video.style.display = "block";
+        if (videoWrap) videoWrap.style.display = "block";
         btnSnap.style.display = "block";
 
         await new Promise((resolve) => {
@@ -3588,10 +3691,371 @@
           setTimeout(resolve, 1200);
         });
         await video.play();
-        status.textContent = "📷 Cámara activa en vivo";
+        status.textContent = "📷 Encuadra la patente en el recuadro";
+        startPlateGuideLoop();
       } catch (err) {
         status.textContent = "⚠️ Toca el recuadro de video para activar";
       }
+    }
+
+
+    // =========================================================================
+    // ENCUADRE INTELIGENTE TIPO CÉDULA KYC (ENFOQUE + NIVEL + LECTURA EN VIVO)
+    // =========================================================================
+    let liveGuideTimer = null;
+    let liveGuideBusy = false;
+    let liveDetectedPlate = "";
+    let liveFrameLocked = false;
+
+    function resetPlateGuideUI() {
+      liveDetectedPlate = "";
+      liveFrameLocked = false;
+      const box = document.getElementById("plateGuideBox");
+      const topBadge = document.getElementById("plateGuideTopBadge");
+      const prevBadge = document.getElementById("plateGuideLivePreview");
+      const btnSnap = document.getElementById("btnSnap");
+      if (box) {
+        box.style.borderStyle = "dashed";
+        box.style.borderColor = "#f59e0b";
+        box.style.boxShadow = "0 0 0 9999px rgba(0,0,0,0.42)";
+      }
+      if (topBadge) {
+        topBadge.style.color = "#fbbf24";
+        topBadge.textContent = "🟡 CENTRA Y NIVELA LA PATENTE";
+      }
+      if (prevBadge) {
+        prevBadge.style.display = "none";
+        prevBadge.textContent = "";
+      }
+      if (btnSnap) {
+        btnSnap.textContent = "⚡ Tomar Foto y Leer Patente";
+      }
+    }
+
+    function evaluatePlateRegionQuality(video) {
+      const vw = video.videoWidth || 0;
+      const vh = video.videoHeight || 0;
+      if (!vw || !vh) return { ok: false, reason: "🟡 INICIANDO CÁMARA..." };
+
+      // Analizar exclusivamente la ventana del recuadro guía (left 11%..89%, top 33%..67%)
+      const rx = Math.round(vw * 0.11);
+      const ry = Math.round(vh * 0.33);
+      const rw = Math.round(vw * 0.78);
+      const rh = Math.round(vh * 0.34);
+
+      const sampleW = 240;
+      const sampleH = Math.max(60, Math.round((rh / rw) * sampleW));
+      const c = document.createElement("canvas");
+      c.width = sampleW;
+      c.height = sampleH;
+      const ctx = c.getContext("2d");
+      ctx.drawImage(video, rx, ry, rw, rh, 0, 0, sampleW, sampleH);
+
+      const data = ctx.getImageData(0, 0, sampleW, sampleH).data;
+      const gray = new Float32Array(sampleW * sampleH);
+      let brightPixels = 0;
+      let darkPixels = 0;
+
+      for (let i = 0, p = 0; i < data.length; i += 4, p++) {
+        const g = 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+        gray[p] = g;
+        if (g > 155) brightPixels++;
+        else if (g < 85) darkPixels++;
+      }
+
+      const total = sampleW * sampleH;
+      const brightRatio = brightPixels / total;
+      const darkRatio = darkPixels / total;
+
+      // Medir nitidez/enfoque (varianza de bordes horizontales y verticales) + nivelación horizontal
+      let horizEdgeSum = 0;
+      let vertEdgeSum = 0;
+      let topRowBright = 0;
+      let botRowBright = 0;
+      const yTop = Math.round(sampleH * 0.22);
+      const yBot = Math.round(sampleH * 0.78);
+
+      for (let y = 1; y < sampleH - 1; y++) {
+        for (let x = 1; x < sampleW - 1; x++) {
+          const idx = y * sampleW + x;
+          const gx = Math.abs(gray[idx + 1] - gray[idx - 1]);
+          const gy = Math.abs(gray[idx + sampleW] - gray[idx - sampleW]);
+          horizEdgeSum += gx;
+          vertEdgeSum += gy;
+        }
+      }
+
+      for (let x = Math.round(sampleW * 0.2); x < Math.round(sampleW * 0.8); x++) {
+        if (gray[yTop * sampleW + x] > 140) topRowBright++;
+        if (gray[yBot * sampleW + x] > 140) botRowBright++;
+      }
+
+      const sharpness = (horizEdgeSum + vertEdgeSum) / total;
+      const rowSpan = Math.round(sampleW * 0.6);
+      const horizontalPlateFit = (topRowBright / rowSpan > 0.28) && (botRowBright / rowSpan > 0.28);
+
+      if (brightRatio < 0.14) return { ok: false, reason: "🟡 ACERCA LA PATENTE AL RECUADRO" };
+      if (darkRatio < 0.06) return { ok: false, reason: "🟡 MUCHO BRILLO / REFLEJO" };
+      if (sharpness < 14) return { ok: false, reason: "🟡 ENFOCANDO · MANTÉN FIRME" };
+      if (!horizontalPlateFit) return { ok: false, reason: "🟡 NIVELA HORIZONTAL LA PATENTE" };
+
+      return { ok: true, reason: "🟢 ENCUADRE PERFECTO · LISTO", cropCanvas: c };
+    }
+
+    function startPlateGuideLoop() {
+      stopPlateGuideLoop();
+      resetPlateGuideUI();
+
+      liveGuideTimer = setInterval(async () => {
+        const video = document.getElementById("liveVideo");
+        if (!mediaStream || !video || video.readyState < 2) return;
+
+        const q = evaluatePlateRegionQuality(video);
+        const box = document.getElementById("plateGuideBox");
+        const topBadge = document.getElementById("plateGuideTopBadge");
+        const prevBadge = document.getElementById("plateGuideLivePreview");
+        const btnSnap = document.getElementById("btnSnap");
+        if (!box || !topBadge) return;
+
+        if (!q.ok) {
+          if (!liveFrameLocked) {
+            box.style.borderStyle = "dashed";
+            box.style.borderColor = "#f59e0b";
+            box.style.boxShadow = "0 0 0 9999px rgba(0,0,0,0.42)";
+            topBadge.style.color = "#fbbf24";
+            topBadge.textContent = q.reason;
+          }
+          return;
+        }
+
+        // Encuadre cuadrado y nítido -> borde verde sólido como validación de cédula
+        if (!liveFrameLocked && navigator.vibrate) {
+          try { navigator.vibrate(35); } catch (e) {}
+        }
+        liveFrameLocked = true;
+        box.style.borderStyle = "solid";
+        box.style.borderColor = "#10b981";
+        box.style.boxShadow = "0 0 0 9999px rgba(0,0,0,0.34), inset 0 0 18px rgba(16,185,129,0.55)";
+        topBadge.style.color = "#10b981";
+        topBadge.textContent = liveDetectedPlate
+          ? `🟢 PATENTE CUADRADA: ${liveDetectedPlate}`
+          : "🟢 CUADRADA · TOCA TOMAR FOTO";
+        if (btnSnap) {
+          btnSnap.textContent = liveDetectedPlate
+            ? `🟢 Capturar (${liveDetectedPlate})`
+            : "🟢 Encuadre OK · Tomar Foto";
+        }
+
+        // Intentar lectura OCR ligera en vivo sobre el recorte exacto sin bloquear la cámara
+        if (!liveGuideBusy && window.Tesseract && video.videoWidth) {
+          liveGuideBusy = true;
+          try {
+            const rx = Math.round(video.videoWidth * 0.11);
+            const ry = Math.round(video.videoHeight * 0.33);
+            const rw = Math.round(video.videoWidth * 0.78);
+            const rh = Math.round(video.videoHeight * 0.34);
+            const hiCrop = document.createElement("canvas");
+            hiCrop.width = Math.min(900, rw);
+            hiCrop.height = Math.round((rh / rw) * hiCrop.width);
+            hiCrop.getContext("2d").drawImage(video, rx, ry, rw, rh, 0, 0, hiCrop.width, hiCrop.height);
+
+            const prepUrl = buildOcrPrepCanvas(hiCrop, 0, true);
+            const res = await window.Tesseract.recognize(prepUrl, "eng");
+            const found = extractBestChileanPlate(res?.data?.text || "");
+            if (found) {
+              liveDetectedPlate = found;
+              topBadge.textContent = `🟢 PATENTE CUADRADA: ${found}`;
+              if (prevBadge) {
+                prevBadge.style.display = "inline-block";
+                prevBadge.textContent = `✅ ${found}`;
+              }
+              if (btnSnap) btnSnap.textContent = `🟢 Capturar (${found})`;
+            }
+          } catch (e) {}
+          liveGuideBusy = false;
+        }
+      }, 650);
+    }
+
+    function stopPlateGuideLoop() {
+      if (liveGuideTimer) {
+        clearInterval(liveGuideTimer);
+        liveGuideTimer = null;
+      }
+      liveGuideBusy = false;
+    }
+
+    // =========================================================================
+    // MOTOR DE LECTURA DE PATENTES CHILENAS (MULTI-PASADA + PERSPECTIVA/ANGULO)
+    // =========================================================================
+    const CHILE_FORBIDDEN_4L = new Set(["A", "E", "I", "O", "U", "M", "N", "Q"]);
+    const DIG_TO_LET = { "0": "O", "1": "I", "2": "Z", "4": "A", "5": "S", "6": "G", "7": "T", "8": "B" };
+    const LET_TO_DIG = { "O": "0", "D": "0", "Q": "0", "I": "1", "L": "1", "Z": "2", "A": "4", "S": "5", "G": "6", "T": "7", "B": "8" };
+
+    function scoreChileanPlate6(raw6) {
+      const s = String(raw6 || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+      if (s.length !== 6) return null;
+
+      let best = null;
+
+      // Formato moderno Chile: 4 letras + 2 dígitos (ej: KFVL47, PBDJ10, GGXY68)
+      let p4 = "";
+      let ok4 = true;
+      let swaps4 = 0;
+      for (let i = 0; i < 4; i++) {
+        if (/[A-Z]/.test(s[i])) {
+          p4 += s[i];
+        } else if (DIG_TO_LET[s[i]]) {
+          p4 += DIG_TO_LET[s[i]];
+          swaps4++;
+        } else {
+          ok4 = false;
+          break;
+        }
+      }
+      for (let i = 4; i < 6; i++) {
+        if (/[0-9]/.test(s[i])) {
+          p4 += s[i];
+        } else if (LET_TO_DIG[s[i]]) {
+          p4 += LET_TO_DIG[s[i]];
+          swaps4++;
+        } else {
+          ok4 = false;
+          break;
+        }
+      }
+      if (ok4) {
+        const letters4 = p4.slice(0, 4);
+        const forbiddenCount = [...letters4].filter(ch => CHILE_FORBIDDEN_4L.has(ch)).length;
+        // Penalizar fuertemente si contiene letras prohibidas en patentes chilenas modernas
+        const score = 100 - forbiddenCount * 35 - swaps4 * 6;
+        if (forbiddenCount === 0) {
+          best = { plate: p4, score };
+        }
+      }
+
+      // Formato antiguo Chile: 2 letras + 4 dígitos (ej: ZJ4220)
+      let p2 = "";
+      let ok2 = true;
+      let swaps2 = 0;
+      for (let i = 0; i < 2; i++) {
+        if (/[A-Z]/.test(s[i])) {
+          p2 += s[i];
+        } else if (DIG_TO_LET[s[i]]) {
+          p2 += DIG_TO_LET[s[i]];
+          swaps2++;
+        } else {
+          ok2 = false;
+          break;
+        }
+      }
+      for (let i = 2; i < 6; i++) {
+        if (/[0-9]/.test(s[i])) {
+          p2 += s[i];
+        } else if (LET_TO_DIG[s[i]]) {
+          p2 += LET_TO_DIG[s[i]];
+          swaps2++;
+        } else {
+          ok2 = false;
+          break;
+        }
+      }
+      if (ok2) {
+        const score2 = 90 - swaps2 * 6;
+        if (!best || score2 > best.score) {
+          best = { plate: p2, score: score2 };
+        }
+      }
+
+      return best;
+    }
+
+    function extractBestChileanPlate(ocrText) {
+      const upper = String(ocrText || "").toUpperCase();
+      const cleaned = upper
+        .replace(/CHILE/g, " ")
+        .replace(/REPUBLICA/g, " ")
+        .replace(/[^A-Z0-9\s\-·.]/g, " ");
+
+      let best = null;
+
+      // 1. Coincidencias agrupadas con separadores (ej: "KF VL 47", "PB·DJ·10")
+      const grouped = cleaned.match(/[A-Z0-9]{1,4}[\s\-·.]{1,3}[A-Z0-9]{1,4}[\s\-·.]{1,3}[A-Z0-9]{1,4}/g) || [];
+      for (const g of grouped) {
+        const compact = g.replace(/[^A-Z0-9]/g, "");
+        if (compact.length === 6) {
+          const cand = scoreChileanPlate6(compact);
+          if (cand && (!best || cand.score > best.score)) {
+            best = { ...cand, score: cand.score + 8 };
+          }
+        }
+      }
+
+      // 2. Ventana deslizante de 6 caracteres por línea
+      const lines = cleaned.split(/
++/);
+      for (const line of lines) {
+        const flat = line.replace(/[^A-Z0-9]/g, "");
+        if (flat.length < 6 || flat.length > 16) continue;
+        for (let i = 0; i <= flat.length - 6; i++) {
+          const sub = flat.slice(i, i + 6);
+          const cand = scoreChileanPlate6(sub);
+          if (cand && (!best || cand.score > best.score)) {
+            best = cand;
+          }
+        }
+      }
+
+      return (best && best.score >= 72) ? best.plate : "";
+    }
+
+    function buildOcrPrepCanvas(sourceCanvas, angleDeg = 0, isAlreadyCropped = false, threshFactor = 0.90) {
+      const sw = sourceCanvas.width;
+      const sh = sourceCanvas.height;
+      // En fotos de galería o cámara con auto inclinado, cubrir franja amplia donde puede estar la patente
+      const cropX = isAlreadyCropped ? 0 : Math.round(sw * 0.08);
+      const cropY = isAlreadyCropped ? 0 : Math.round(sh * 0.24);
+      const cropW = isAlreadyCropped ? sw : Math.round(sw * 0.84);
+      const cropH = isAlreadyCropped ? sh : Math.round(sh * 0.56);
+
+      const scale = cropW < 1000 ? 2.2 : 1.4;
+      const outW = Math.round(cropW * scale);
+      const outH = Math.round(cropH * scale);
+
+      const out = document.createElement("canvas");
+      out.width = outW;
+      out.height = outH;
+      const ctx = out.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, outW, outH);
+
+      ctx.save();
+      if (angleDeg !== 0) {
+        ctx.translate(outW / 2, outH / 2);
+        ctx.rotate((angleDeg * Math.PI) / 180);
+        ctx.translate(-outW / 2, -outH / 2);
+      }
+      ctx.drawImage(sourceCanvas, cropX, cropY, cropW, cropH, 0, 0, outW, outH);
+      ctx.restore();
+
+      const imgData = ctx.getImageData(0, 0, outW, outH);
+      const d = imgData.data;
+      let sum = 0;
+      let cnt = 0;
+      for (let i = 0; i < d.length; i += 16) {
+        sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        cnt++;
+      }
+      const avgLum = cnt ? (sum / cnt) : 128;
+      const thresh = Math.max(70, Math.min(185, avgLum * threshFactor));
+
+      for (let i = 0; i < d.length; i += 4) {
+        const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        const v = lum > thresh ? 255 : 0;
+        d[i] = d[i + 1] = d[i + 2] = v;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      return out.toDataURL("image/png");
     }
 
     function captureFrame() {
@@ -3599,19 +4063,28 @@
       const canvas = document.getElementById("workCanvas");
       const vw = video.videoWidth || 1280;
       const vh = video.videoHeight || 720;
+
+      const ocrCanvas = document.createElement("canvas");
+      const maxOcrW = 1200;
+      const ocrScale = vw > maxOcrW ? (maxOcrW / vw) : 1;
+      ocrCanvas.width = Math.round(vw * ocrScale);
+      ocrCanvas.height = Math.round(vh * ocrScale);
+      ocrCanvas.getContext("2d").drawImage(video, 0, 0, ocrCanvas.width, ocrCanvas.height);
+
       const maxW = 540;
       const scale = vw > maxW ? (maxW / vw) : 1;
       canvas.width = Math.round(vw * scale);
       canvas.height = Math.round(vh * scale);
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.58);
+      canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
+
+      const preLocked = liveDetectedPlate;
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.62);
       currentPhotoData = dataUrl;
       const img = document.getElementById("photoPreview");
       img.src = dataUrl;
       img.style.display = "block";
       toggleCamera();
-      ejecutarOCR(dataUrl);
+      ejecutarOCR(ocrCanvas, preLocked);
     }
 
     async function handleImageFile(event) {
@@ -3631,42 +4104,85 @@
       reader.onload = (e) => {
         const imgObj = new Image();
         imgObj.onload = () => {
+          const ocrCanvas = document.createElement("canvas");
+          const maxOcrW = 1200;
+          const ocrScale = imgObj.width > maxOcrW ? (maxOcrW / imgObj.width) : 1;
+          ocrCanvas.width = Math.round(imgObj.width * ocrScale);
+          ocrCanvas.height = Math.round(imgObj.height * ocrScale);
+          ocrCanvas.getContext("2d").drawImage(imgObj, 0, 0, ocrCanvas.width, ocrCanvas.height);
+
           const canvas = document.getElementById("workCanvas");
           const maxW = 540;
           const scale = imgObj.width > maxW ? (maxW / imgObj.width) : 1;
           canvas.width = Math.round(imgObj.width * scale);
           canvas.height = Math.round(imgObj.height * scale);
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(imgObj, 0, 0, canvas.width, canvas.height);
-          currentPhotoData = canvas.toDataURL("image/jpeg", 0.58);
+          canvas.getContext("2d").drawImage(imgObj, 0, 0, canvas.width, canvas.height);
+
+          currentPhotoData = canvas.toDataURL("image/jpeg", 0.62);
           const img = document.getElementById("photoPreview");
           img.src = currentPhotoData;
           img.style.display = "block";
-          ejecutarOCR(currentPhotoData);
+          ejecutarOCR(ocrCanvas, "");
         };
         imgObj.src = e.target.result;
       };
       reader.readAsDataURL(file);
     }
 
-    async function ejecutarOCR(imgSrc) {
+    async function ejecutarOCR(sourceCanvasOrUrl, preLockedPlate = "") {
       const status = document.getElementById("ocrStatus");
-      if (!window.Tesseract) {
+      const patInput = document.getElementById("inputPatente");
+      if (patInput) patInput.value = "";
+
+      const tess = await ensureTesseractReady();
+      if (!tess) {
         status.textContent = "Listo (ingreso manual)";
         return;
       }
       status.textContent = "⏳ Leyendo patente...";
       try {
-        const res = await Tesseract.recognize(imgSrc, "eng");
-        const clean = res.data.text.toUpperCase().replace(/[^A-Z0-9]/g, "");
-        const match = clean.match(/[A-Z]{2,4}[0-9]{2,4}/);
-        if (match) {
-          document.getElementById("inputPatente").value = match[0].slice(0, 6);
-          status.textContent = "✅ Patente detectada";
+        let srcCanvas = sourceCanvasOrUrl;
+        if (typeof sourceCanvasOrUrl === "string") {
+          srcCanvas = await new Promise((resolve) => {
+            const im = new Image();
+            im.onload = () => {
+              const c = document.createElement("canvas");
+              c.width = im.width;
+              c.height = im.height;
+              c.getContext("2d").drawImage(im, 0, 0);
+              resolve(c);
+            };
+            im.src = sourceCanvasOrUrl;
+          });
+        }
+
+        // Probar múltiples ángulos e intensidades de contraste para patentes inclinadas
+        const passes = [
+          { ang: 0, factor: 0.92 },
+          { ang: -14, factor: 0.90 },
+          { ang: 14, factor: 0.90 },
+          { ang: -22, factor: 0.85 },
+          { ang: 22, factor: 0.85 }
+        ];
+        let detected = "";
+
+        for (const p of passes) {
+          const prepUrl = buildOcrPrepCanvas(srcCanvas, p.ang, false, p.factor);
+          const res = await tess.recognize(prepUrl, "eng");
+          detected = extractBestChileanPlate(res?.data?.text || "");
+          if (detected) break;
+        }
+
+        const finalPlate = detected || preLockedPlate;
+        if (finalPlate) {
+          if (patInput) patInput.value = finalPlate;
+          status.textContent = `✅ Patente detectada: ${finalPlate}`;
         } else {
-          status.textContent = "⚠️ Ingresa patente manual";
+          if (patInput) patInput.value = "";
+          status.textContent = "⚠️ No legible — escríbela manual";
         }
       } catch (e) {
+        if (patInput) patInput.value = "";
         status.textContent = "⚠️ OCR sin lectura";
       }
     }
@@ -3724,12 +4240,20 @@
       }
 
       if (typeof state.manualIngresados === "number") state.manualIngresados += 1;
+      const totalRowsNow = Math.max(1, Number(state.doblesNorth || 23) + Number(state.doblesSouth || 23));
+      const carsPerRowNow = Math.max(1, (state.cupo || 1900) / totalRowsNow);
+      const sideSameCount = state.vehiculos.filter(x => x.sector === state.selectedSector).length + 1;
+      const maxSideRows = state.selectedSector.includes("Sur") ? Number(state.doblesSouth || 23) : Number(state.doblesNorth || 23);
+      const filaCalc = Math.max(1, Math.min(maxSideRows, Math.ceil(sideSameCount / Math.max(1, carsPerRowNow / 2))));
+
       state.vehiculos.unshift({
         id: Date.now(),
         patente,
         modelo,
         sector: state.selectedSector,
         refPole,
+        filaApprox: `Fila Doble #${filaCalc} de ${maxSideRows}`,
+        turnDate: now.toLocaleDateString("es-CL"),
         dano: tieneDano,
         danoDesc,
         lat: state.regCoords.lat,
@@ -4521,7 +5045,7 @@ ${lines.join("\n")}`;
         hintEl.textContent = "Si el cliente recuerda la hora de llegada pero no hay patente registrada, ingresa la hora para ubicar autos cercanos y resaltar el sector en ámbar.";
       }
 
-      let filtered = state.vehiculos.filter(v => {
+      let filtered = getSearchableVehicles(searchInclude7d).filter(v => {
         if (state.filterMode === "DANOS" && !v.dano) return false;
         if (state.filterMode === "Tupper / Norte" && v.sector !== "Tupper / Norte") return false;
         if (state.filterMode === "Viel / Sur" && v.sector !== "Viel / Sur") return false;
@@ -4565,6 +5089,7 @@ ${lines.join("\n")}`;
                 <span style="font-size:11px; font-weight:700; color:var(--text-muted);">${v.sector}</span>
               </div>
               <div style="font-size:12px; margin-top:4px; color:var(--text-muted);">${v.modelo || "Sin modelo"}</div>
+              ${v.isHist7d ? `<div style="margin-top:3px;"><span class="time-tag">📅 Turno ${v.turnDate || "7d"} · ${v.filaApprox || ""}</span></div>` : ""}
               ${v.refPole ? `<div style="margin-top:3px;"><span class="pole-badge">💡 ${v.refPole}</span></div>` : ""}
               ${v.dano ? `<div style="font-size:11px; font-weight:800; color:var(--danger); margin-top:2px;">⚠️ ${v.danoDesc || "Daño previo registrado"}</div>` : ""}
               ${(Array.isArray(v.extraPhotos) && v.extraPhotos.length) ? `
@@ -4604,7 +5129,7 @@ ${lines.join("\n")}`;
     }
 
     function guiarHaciaVehiculo(id) {
-      const v = state.vehiculos.find(x => x.id === id);
+      const v = state.vehiculos.find(x => x.id === id) || (state.historial7d || []).find(x => x.id === id);
       if (!v) return;
       activeRoutedVeh = v;
       const banner = document.getElementById("routeBanner");
@@ -4973,7 +5498,8 @@ Mapa: ${mapsUrl}`);
 
       const vehQrBtn = e.target.closest("[data-veh-qr]");
       if (vehQrBtn) {
-        const v = state.vehiculos.find(x => x.id === Number(vehQrBtn.getAttribute("data-veh-qr")));
+        const qid = Number(vehQrBtn.getAttribute("data-veh-qr"));
+        const v = state.vehiculos.find(x => x.id === qid) || (state.historial7d || []).find(x => x.id === qid);
         if (v) openQrModalForVehicle(v);
         return;
       }
@@ -5128,6 +5654,8 @@ Mapa: ${mapsUrl}`);
         if (act === "role-trigger") handleRoleTrigger();
         else if (act === "force-gps-refresh") startContinuousGPS(true);
         else if (act === "run-ai-search") renderAiSearchResults();
+        else if (act === "toggle-search-7d") { searchInclude7d = !searchInclude7d; actionBtn.textContent = searchInclude7d ? "📅 +7 Días: ON" : "📅 +7 Días: OFF"; actionBtn.className = searchInclude7d ? "btn btn-sm btn-ok" : "btn btn-sm"; renderListaVehiculos(); }
+        else if (act === "toggle-ai-7d") { aiInclude7d = !aiInclude7d; actionBtn.textContent = aiInclude7d ? "📅 +7 Días: ON" : "📅 +7 Días: OFF"; actionBtn.className = aiInclude7d ? "btn btn-sm btn-ok" : "btn btn-sm"; renderAiSearchResults(); }
         else if (act === "pin-clear") clearPin();
         else if (act === "pin-submit") submitPin();
         else if (act === "toggle-camera") toggleCamera();
@@ -5300,9 +5828,10 @@ ${fullUrl}`;
         }
         else if (act === "reset-counters" || act === "new-turn-zero") {
           showCustomConfirm(
-            "🔄 Empezar Turno de 0",
-            "Se borrarán todos los vehículos registrados, fotos, cajas, categorías y contadores en este teléfono y en la nube. ¿Continuar?",
+            "🔄 Empezar Turno de 0 (Con Respaldo 7 Días)",
+            "Los vehículos, horas, filas y fotos del turno actual se archivarán automáticamente en el Historial de 7 Días antes de dejar los contadores en 0. ¿Continuar?",
             () => {
+              archiveCurrentTurnTo7d();
               state.vehiculos = [];
               state.manualIngresados = null;
               state.cajasViel = 0;
