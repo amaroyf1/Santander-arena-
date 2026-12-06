@@ -3327,20 +3327,50 @@
 
       if (kind === "search") {
         const matchedIds = getTimeMatchedIds();
-        state.vehiculos.forEach(v => {
+        const carsToDraw = activeRoutedVeh
+          ? state.vehiculos.filter(v => v.id === activeRoutedVeh.id || v.patente === activeRoutedVeh.patente)
+          : state.vehiculos;
+
+        carsToDraw.forEach(v => {
           const pt = latLngToPoint(v.lat, v.lng, w, h, focusCoords.lat, focusCoords.lng, zoom);
+          const isTarget = activeRoutedVeh && (v.id === activeRoutedVeh.id || v.patente === activeRoutedVeh.patente);
           const isMatch = matchedIds.has(v.id);
-          const col = v.dano ? "#ef4444" : isMatch ? "#f59e0b" : v.sector.includes("Norte") ? "#38bdf8" : "#fb923c";
+          const col = isTarget ? "#10b981" : v.dano ? "#ef4444" : isMatch ? "#f59e0b" : v.sector.includes("Norte") ? "#38bdf8" : "#fb923c";
           ctx.beginPath();
-          ctx.arc(pt.x, pt.y, isMatch ? 11 : 7, 0, Math.PI * 2);
+          ctx.arc(pt.x, pt.y, isTarget ? 12 : (isMatch ? 11 : 7), 0, Math.PI * 2);
           ctx.fillStyle = col;
-          ctx.globalAlpha = 0.9;
+          ctx.globalAlpha = 0.95;
           ctx.fill();
           ctx.globalAlpha = 1;
-          ctx.lineWidth = isMatch ? 3 : 1.5;
+          ctx.lineWidth = isTarget ? 3.5 : (isMatch ? 3 : 1.5);
           ctx.strokeStyle = "#ffffff";
           ctx.stroke();
         });
+
+        if (activeRoutedVeh && state.liveCoords && state.liveCoords.lat && state.liveCoords.lng) {
+          const mePt = latLngToPoint(state.liveCoords.lat, state.liveCoords.lng, w, h, focusCoords.lat, focusCoords.lng, zoom);
+          const carPt = latLngToPoint(activeRoutedVeh.lat, activeRoutedVeh.lng, w, h, focusCoords.lat, focusCoords.lng, zoom);
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([8, 6]);
+          ctx.moveTo(mePt.x, mePt.y);
+          ctx.lineTo(carPt.x, carPt.y);
+          ctx.strokeStyle = "#38bdf8";
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Pin posición actual del operador
+          ctx.beginPath();
+          ctx.arc(mePt.x, mePt.y, 7, 0, Math.PI * 2);
+          ctx.fillStyle = "#38bdf8";
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = "#ffffff";
+          ctx.stroke();
+          ctx.restore();
+        }
       }
 
       if (kind === "supCars" && isSupervisor()) {
@@ -3475,10 +3505,14 @@
           if (leafletLayers.searchHeat) {
             leafletLayers.searchHeat.clearLayers();
             const matchedIds = getTimeMatchedIds();
-            state.vehiculos.forEach(v => {
+            const visibleCars = activeRoutedVeh
+              ? state.vehiculos.filter(v => v.id === activeRoutedVeh.id || v.patente === activeRoutedVeh.patente)
+              : state.vehiculos;
+            visibleCars.forEach(v => {
+              const isTarget = activeRoutedVeh && (v.id === activeRoutedVeh.id || v.patente === activeRoutedVeh.patente);
               const isMatch = matchedIds.has(v.id);
-              const col = v.dano ? "#ef4444" : isMatch ? "#f59e0b" : v.sector.includes("Norte") ? "#38bdf8" : "#fb923c";
-              L.circleMarker([v.lat, v.lng], { radius: isMatch ? 10 : 7, color: "#fff", fillColor: col, fillOpacity: 0.92, weight: 2 })
+              const col = isTarget ? "#10b981" : v.dano ? "#ef4444" : isMatch ? "#f59e0b" : v.sector.includes("Norte") ? "#38bdf8" : "#fb923c";
+              L.circleMarker([v.lat, v.lng], { radius: isTarget ? 11 : (isMatch ? 10 : 7), color: "#fff", fillColor: col, fillOpacity: 0.95, weight: 2.5 })
                 .bindPopup(`<strong>${v.patente}</strong> · ${v.hora}`)
                 .addTo(leafletLayers.searchHeat);
             });
@@ -3616,7 +3650,11 @@
           }
 
           pushMyStaffLocationOnly();
-          renderAllMaps();
+          if (activeRoutedVeh) {
+            guiarHaciaVehiculo(activeRoutedVeh.id);
+          } else {
+            renderAllMaps();
+          }
           renderPersonalTab();
         },
         () => {
@@ -5132,18 +5170,31 @@ ${lines.join("\n")}`;
 
       if (leafletMaps.search && leafletLayers.searchRoute && window.L) {
         leafletLayers.searchRoute.clearLayers();
-        L.circleMarker([v.lat, v.lng], { radius: 10, color: "#ffffff", fillColor: "#b8293d", fillOpacity: 1, weight: 3 })
-          .bindPopup(`<strong>🚘 ${v.patente}</strong><br>${v.sector}${nearest ? "<br>💡 " + nearest : ""}`)
-          .addTo(leafletLayers.searchRoute)
-          .openPopup();
-        leafletMaps.search.setView([v.lat, v.lng], mapZooms.search);
+        L.circleMarker([v.lat, v.lng], { radius: 11, color: "#ffffff", fillColor: "#10b981", fillOpacity: 1, weight: 3 })
+          .bindTooltip(`🚘 ${v.patente} · ${v.sector}`, { permanent: false })
+          .addTo(leafletLayers.searchRoute);
 
-        if (state.liveCoords.lat) {
-          L.polyline([[state.liveCoords.lat, state.liveCoords.lng], [v.lat, v.lng]], { color: "#38bdf8", weight: 4, dashArray: "8, 8" }).addTo(leafletLayers.searchRoute);
-          const dist = Math.round(leafletMaps.search.distance([state.liveCoords.lat, state.liveCoords.lng], [v.lat, v.lng]));
+        if (state.liveCoords && state.liveCoords.lat && state.liveCoords.lng) {
+          const meLatLng = [state.liveCoords.lat, state.liveCoords.lng];
+          const carLatLng = [v.lat, v.lng];
+          L.circleMarker(meLatLng, { radius: 8, color: "#ffffff", fillColor: "#38bdf8", fillOpacity: 1, weight: 2.5 })
+            .bindTooltip("📍 Tu posición actual")
+            .addTo(leafletLayers.searchRoute);
+          L.polyline([meLatLng, carLatLng], { color: "#38bdf8", weight: 4.5, dashArray: "8, 6" })
+            .addTo(leafletLayers.searchRoute);
+
+          const dist = Math.round(leafletMaps.search.distance(meLatLng, carLatLng));
           if (bannerText) {
-            bannerText.textContent = `🧭 ${v.patente} · ${v.sector} (${v.hora || "--:--"}) · ${dist}m${nearest ? " · 💡 " + nearest : ""}`;
+            bannerText.textContent = `🧭 ${v.patente} · ${v.sector} (${v.hora || "--:--"}) · ${dist}m en línea recta${nearest ? " · 💡 " + nearest : ""}`;
           }
+          try {
+            const bounds = L.latLngBounds([meLatLng, carLatLng]);
+            leafletMaps.search.fitBounds(bounds.pad(0.28), { maxZoom: 18 });
+          } catch (e) {
+            leafletMaps.search.setView(carLatLng, mapZooms.search);
+          }
+        } else {
+          leafletMaps.search.setView([v.lat, v.lng], mapZooms.search);
         }
       }
       renderAllMaps();
@@ -5773,6 +5824,10 @@ ${fullUrl}`;
           renderAllMaps();
         }
         else if (act === "clear-time-search") {
+          activeRoutedVeh = null;
+          if (leafletLayers.searchRoute) leafletLayers.searchRoute.clearLayers();
+          const rBanner = document.getElementById("routeBanner");
+          if (rBanner) rBanner.style.display = "none";
           document.getElementById("searchTimeInput").value = "";
           document.getElementById("searchInput").value = "";
           renderListaVehiculos();
