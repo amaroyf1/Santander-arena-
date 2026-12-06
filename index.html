@@ -3992,8 +3992,7 @@
       }
 
       // 2. Ventana deslizante de 6 caracteres por línea
-      const lines = cleaned.split(/
-+/);
+      const lines = cleaned.split(/\r?\n+/);
       for (const line of lines) {
         const flat = line.replace(/[^A-Z0-9]/g, "");
         if (flat.length < 6 || flat.length > 16) continue;
