@@ -1049,7 +1049,7 @@
     <section id="tabRegistrar" class="tab-view active op-only">
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">📸 Captura y Patente (OCR)</h2>
+          <h2 class="card-title">📸 Captura de Vehículo y Patente</h2>
           <span id="ocrStatus" style="font-size:11px; color:var(--text-muted);">Listo</span>
         </div>
 
@@ -1070,7 +1070,7 @@
             <input type="file" id="fileInput" accept="image/*" style="display:none;" />
           </label>
         </div>
-        <button type="button" id="btnSnap" class="btn btn-ok btn-block" style="display:none; margin-bottom:8px;" data-action="capture-frame">⚡ Tomar Foto y Leer Patente</button>
+        <button type="button" id="btnSnap" class="btn btn-ok btn-block" style="display:none; margin-bottom:8px;" data-action="capture-frame">⚡ Tomar Foto</button>
 
         <div style="margin-bottom:8px;">
           <label style="font-size:11px; font-weight:700; color:var(--text-muted);">PATENTE (ENTER O BOTÓN GUARDA AL INSTANTE)</label>
@@ -3728,7 +3728,7 @@
         prevBadge.textContent = "";
       }
       if (btnSnap) {
-        btnSnap.textContent = "⚡ Tomar Foto y Leer Patente";
+        btnSnap.textContent = "⚡ Tomar Foto";
       }
     }
 
@@ -3837,43 +3837,12 @@
         box.style.borderColor = "#10b981";
         box.style.boxShadow = "0 0 0 9999px rgba(0,0,0,0.34), inset 0 0 18px rgba(16,185,129,0.55)";
         topBadge.style.color = "#10b981";
-        topBadge.textContent = liveDetectedPlate
-          ? `🟢 PATENTE CUADRADA: ${liveDetectedPlate}`
-          : "🟢 CUADRADA · TOCA TOMAR FOTO";
+        topBadge.textContent = "🟢 CUADRADA · TOCA TOMAR FOTO";
         if (btnSnap) {
-          btnSnap.textContent = liveDetectedPlate
-            ? `🟢 Capturar (${liveDetectedPlate})`
-            : "🟢 Encuadre OK · Tomar Foto";
+          btnSnap.textContent = "🟢 Encuadre OK · Tomar Foto";
         }
 
-        // Intentar lectura OCR ligera en vivo sobre el recorte exacto sin bloquear la cámara
-        if (!liveGuideBusy && window.Tesseract && video.videoWidth) {
-          liveGuideBusy = true;
-          try {
-            const rx = Math.round(video.videoWidth * 0.11);
-            const ry = Math.round(video.videoHeight * 0.33);
-            const rw = Math.round(video.videoWidth * 0.78);
-            const rh = Math.round(video.videoHeight * 0.34);
-            const hiCrop = document.createElement("canvas");
-            hiCrop.width = Math.min(900, rw);
-            hiCrop.height = Math.round((rh / rw) * hiCrop.width);
-            hiCrop.getContext("2d").drawImage(video, rx, ry, rw, rh, 0, 0, hiCrop.width, hiCrop.height);
 
-            const prepUrl = buildOcrPrepCanvas(hiCrop, 0, true);
-            const res = await window.Tesseract.recognize(prepUrl, "eng");
-            const found = extractBestChileanPlate(res?.data?.text || "");
-            if (found) {
-              liveDetectedPlate = found;
-              topBadge.textContent = `🟢 PATENTE CUADRADA: ${found}`;
-              if (prevBadge) {
-                prevBadge.style.display = "inline-block";
-                prevBadge.textContent = `✅ ${found}`;
-              }
-              if (btnSnap) btnSnap.textContent = `🟢 Capturar (${found})`;
-            }
-          } catch (e) {}
-          liveGuideBusy = false;
-        }
       }, 650);
     }
 
@@ -4063,27 +4032,25 @@
       const vw = video.videoWidth || 1280;
       const vh = video.videoHeight || 720;
 
-      const ocrCanvas = document.createElement("canvas");
-      const maxOcrW = 1200;
-      const ocrScale = vw > maxOcrW ? (maxOcrW / vw) : 1;
-      ocrCanvas.width = Math.round(vw * ocrScale);
-      ocrCanvas.height = Math.round(vh * ocrScale);
-      ocrCanvas.getContext("2d").drawImage(video, 0, 0, ocrCanvas.width, ocrCanvas.height);
-
-      const maxW = 540;
+      const maxW = 640;
       const scale = vw > maxW ? (maxW / vw) : 1;
       canvas.width = Math.round(vw * scale);
       canvas.height = Math.round(vh * scale);
       canvas.getContext("2d").drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      const preLocked = liveDetectedPlate;
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.62);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.68);
       currentPhotoData = dataUrl;
       const img = document.getElementById("photoPreview");
       img.src = dataUrl;
       img.style.display = "block";
       toggleCamera();
-      ejecutarOCR(ocrCanvas, preLocked);
+
+      const status = document.getElementById("ocrStatus");
+      if (status) status.textContent = "📸 Foto y GPS listos · Escribe patente";
+      const patInput = document.getElementById("inputPatente");
+      if (patInput) {
+        patInput.focus();
+      }
     }
 
     async function handleImageFile(event) {
@@ -4103,25 +4070,22 @@
       reader.onload = (e) => {
         const imgObj = new Image();
         imgObj.onload = () => {
-          const ocrCanvas = document.createElement("canvas");
-          const maxOcrW = 1200;
-          const ocrScale = imgObj.width > maxOcrW ? (maxOcrW / imgObj.width) : 1;
-          ocrCanvas.width = Math.round(imgObj.width * ocrScale);
-          ocrCanvas.height = Math.round(imgObj.height * ocrScale);
-          ocrCanvas.getContext("2d").drawImage(imgObj, 0, 0, ocrCanvas.width, ocrCanvas.height);
-
           const canvas = document.getElementById("workCanvas");
-          const maxW = 540;
+          const maxW = 640;
           const scale = imgObj.width > maxW ? (maxW / imgObj.width) : 1;
           canvas.width = Math.round(imgObj.width * scale);
           canvas.height = Math.round(imgObj.height * scale);
           canvas.getContext("2d").drawImage(imgObj, 0, 0, canvas.width, canvas.height);
 
-          currentPhotoData = canvas.toDataURL("image/jpeg", 0.62);
+          currentPhotoData = canvas.toDataURL("image/jpeg", 0.68);
           const img = document.getElementById("photoPreview");
           img.src = currentPhotoData;
           img.style.display = "block";
-          ejecutarOCR(ocrCanvas, "");
+
+          const status = document.getElementById("ocrStatus");
+          if (status) status.textContent = "🖼️ Foto cargada · Escribe patente";
+          const patInput = document.getElementById("inputPatente");
+          if (patInput) patInput.focus();
         };
         imgObj.src = e.target.result;
       };
